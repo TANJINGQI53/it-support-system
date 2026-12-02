@@ -111,6 +111,37 @@
         .filter-bar input { flex: 1; min-width: 200px; }
         .filter-bar select { width: auto; min-width: 150px; }
 
+        /* 可点击的 Requester 链接样式 */
+        .requester-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #2563eb;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: #eff6ff;
+            transition: all 0.2s;
+        }
+        .requester-link:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
+            transform: translateX(2px);
+        }
+
+        /* 二级详情页面样式 */
+        .detail-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; }
+        .detail-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+        @media (max-width: 768px) { .detail-meta-grid { grid-template-columns: 1fr; } }
+        .meta-item label { font-size: 11px; text-transform: uppercase; color: #94a3b8; margin-bottom: 3px; }
+        .meta-item div { font-size: 14px; font-weight: 600; color: #0f172a; }
+        .issue-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; line-height: 1.6; color: #1e293b; }
+        .onsite-panel { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+        .onsite-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 10px; }
+        @media (max-width: 768px) { .onsite-grid { grid-template-columns: 1fr; } }
+
         /* 普通用户双栏布局 */
         .container { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; }
         @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
@@ -126,8 +157,8 @@
         button:hover { background: #1d4ed8; }
 
         /* AI Recommendation 结果卡片样式 */
-        .rec-box { min-height: 330px; max-height: 440px; overflow-y: auto; border: 1px solid #dbeafe; border-radius: 10px; padding: 18px; background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%); font-size: 14px; line-height: 1.65; color: #1e293b; white-space: pre-wrap; }
-        .rec-placeholder { color: #64748b; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 290px; gap: 10px; }
+        .rec-box { min-height: 365px; max-height: 480px; overflow-y: auto; border: 1px solid #dbeafe; border-radius: 10px; padding: 18px; background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%); font-size: 14px; line-height: 1.65; color: #1e293b; white-space: pre-wrap; }
+        .rec-placeholder { color: #64748b; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 320px; gap: 10px; }
         .btn-ai { background: linear-gradient(135deg, #4f46e5, #2563eb); }
         .btn-ai:hover { background: linear-gradient(135deg, #4338ca, #1d4ed8); }
         .btn-search { background: #0ea5e9; padding: 6px 12px; font-size: 12px; }
@@ -143,25 +174,19 @@
         .badge.Open { background: #fef3c7; color: #d97706; }
         .badge.InProgress { background: #dbeafe; color: #1d4ed8; }
         .badge.Resolved { background: #dcfce7; color: #16a34a; }
+        .badge.onsite-yes { background: #e0f2fe; color: #0369a1; margin-top: 4px; }
         .badge.role-admin { background: #dbeafe; color: #1d4ed8; }
         .badge.role-user { background: #f1f5f9; color: #475569; }
-        .reply-note { font-size: 12.5px; color: #0f172a; background: #f1f5f9; padding: 6px 10px; border-radius: 6px; border-left: 3px solid #10b981; max-width: 240px; white-space: pre-wrap; }
+        .reply-note { font-size: 12.5px; color: #0f172a; background: #f1f5f9; padding: 8px 10px; border-radius: 6px; border-left: 3px solid #10b981; max-width: 280px; white-space: pre-wrap; }
 
         .btn-progress { background: #3b82f6; padding: 6px 10px; font-size: 12px; margin-right: 4px; }
         .btn-progress:hover { background: #2563eb; }
-        .btn-resolve { background: #10b981; padding: 6px 10px; font-size: 12px; }
+        .btn-resolve { background: #10b981; padding: 10px 18px; font-size: 14px; }
         .btn-resolve:hover { background: #059669; }
         .btn-danger { background: #ef4444; padding: 6px 10px; font-size: 12px; }
         .btn-danger:hover { background: #dc2626; }
-        .btn-secondary { background: #64748b; padding: 5px 10px; font-size: 12px; }
+        .btn-secondary { background: #64748b; padding: 7px 14px; font-size: 13px; }
         .btn-secondary:hover { background: #475569; }
-
-        /* 弹窗模态框 */
-        .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 20px; }
-        .modal-card { background: white; border-radius: 14px; padding: 24px; width: 100%; max-width: 480px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
-        .modal-card h3 { font-size: 18px; margin-bottom: 8px; color: #0f172a; }
-        .modal-sub { font-size: 13px; color: #64748b; margin-bottom: 14px; line-height: 1.5; }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
         .hidden { display: none !important; }
     </style>
 </head>
@@ -190,7 +215,7 @@
             <p>Receive instant AI troubleshooting recommendations for your technical issues or raise a private support ticket directly to our engineering team.</p>
             <ul class="feature-list">
                 <li><span class="feature-icon">✓</span> Instant AI troubleshooting recommendations</li>
-                <li><span class="feature-icon">✓</span> Real-time ticket status tracking</li>
+                <li><span class="feature-icon">✓</span> Real-time ticket status & onsite dispatch</li>
                 <li><span class="feature-icon">✓</span> Direct engineer resolution feedback</li>
             </ul>
         </div>
@@ -253,11 +278,14 @@
     </aside>
 
     <main>
-        <!-- 页面 1：Support Tickets（含统计看板、筛选、接单处理、解决备注） -->
+        <!-- 页面 1：Support Tickets 列表页（精简列，点击 Requester 进入二级详情页） -->
         <div id="adminTicketsView" class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h2 style="margin-bottom: 0; border: none;">📋 Support Tickets Management</h2>
-                <button onclick="loadTickets()" style="background: #64748b; padding: 7px 14px; font-size: 13px;">🔄 Refresh</button>
+                <div>
+                    <h2 style="margin-bottom: 4px; border: none;">📋 Support Tickets Overview</h2>
+                    <span style="font-size: 13px; color: #64748b;">Click on any <strong>Requester</strong> name to open the resolution & onsite dispatch workspace.</span>
+                </div>
+                <button onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
             </div>
 
             <!-- 实时状态统计看板 -->
@@ -282,7 +310,7 @@
 
             <!-- 筛选与搜索栏 -->
             <div class="filter-bar">
-                <input type="text" id="ticketSearchInput" placeholder="Search by name, department, or issue..." oninput="renderAdminTickets()">
+                <input type="text" id="ticketSearchInput" placeholder="Search by requester, department, or issue..." oninput="renderAdminTickets()">
                 <select id="ticketStatusFilter" onchange="renderAdminTickets()">
                     <option value="ALL">All Statuses</option>
                     <option value="Open">Open Only</option>
@@ -303,17 +331,91 @@
                     <thead>
                         <tr>
                             <th>ID</th>
-                            <th>Requester</th>
-                            <th>Dept / Cat</th>
+                            <th>Requester (Click to Handle)</th>
+                            <th>Dept / Category</th>
                             <th>Priority</th>
                             <th>Issue Description</th>
-                            <th>Admin Reply</th>
+                            <th>Onsite Visit</th>
                             <th>Status</th>
-                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="adminTicketTableBody"></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- 二级页面：点击 Requester 后进入的工单详情、解决方法填写与上门维修安排页 -->
+        <div id="adminTicketDetailView" class="card hidden">
+            <div class="detail-header">
+                <div>
+                    <h2 id="detailTitle" style="margin-bottom: 4px; border: none; padding: 0;">Ticket #1</h2>
+                    <span id="detailSubtitle" style="font-size: 13px; color: #64748b;">Submitted on ...</span>
+                </div>
+                <button type="button" class="btn-secondary" onclick="backToTicketsList()">← Back to Tickets List</button>
+            </div>
+
+            <!-- 工单基础信息 -->
+            <div class="detail-meta-grid">
+                <div class="meta-item">
+                    <label>Requester Name & Account</label>
+                    <div id="detailRequester">-</div>
+                </div>
+                <div class="meta-item">
+                    <label>Department & Category</label>
+                    <div id="detailDeptCat">-</div>
+                </div>
+                <div class="meta-item">
+                    <label>Priority & Current Status</label>
+                    <div id="detailPriorityStatus">-</div>
+                </div>
+            </div>
+
+            <!-- 用户提交的具体问题描述 -->
+            <label>Reported Issue Description</label>
+            <div id="detailDescription" class="issue-box"></div>
+
+            <!-- 上门维修排期设置（Onsite Maintenance Dispatch） -->
+            <div class="onsite-panel">
+                <strong style="font-size: 14px; color: #0369a1;">🚐 Onsite Repair / Technician Dispatch Schedule</strong>
+                <p style="font-size: 12.5px; color: #475569; margin-top: 2px;">Arrange an onsite technician visit if hardware replacement or physical desk inspection is needed.</p>
+                <div class="onsite-grid">
+                    <div>
+                        <label>Onsite Repair Required?</label>
+                        <select id="detailOnsiteRequired">
+                            <option value="No">No (Remote Resolution)</option>
+                            <option value="Scheduled">Yes - Scheduled</option>
+                            <option value="Completed">Yes - Visit Completed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Scheduled Date & Time</label>
+                        <input type="text" id="detailOnsiteTime" placeholder="e.g., Dec 3, 2:00 PM - 3:00 PM">
+                    </div>
+                    <div>
+                        <label>Desk / Room Location</label>
+                        <input type="text" id="detailOnsiteLocation" placeholder="e.g., Block B, Room 304, Desk 12">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 解决方法与回复填写 -->
+            <div class="form-group">
+                <label>Resolution Method & Reply to User *</label>
+                <textarea id="detailAdminReply" style="height: 120px;" placeholder="Write the step-by-step resolution method, replaced parts, or instructions for the user..."></textarea>
+            </div>
+
+            <div class="form-group" style="max-width: 280px;">
+                <label>Update Ticket Status</label>
+                <select id="detailStatusSelect">
+                    <option value="Open">Open</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 10px;">
+                <button type="button" class="btn-resolve" onclick="saveTicketDetail()">💾 Save Resolution & Update Ticket</button>
+                <button type="button" class="btn-secondary" onclick="backToTicketsList()">Cancel</button>
             </div>
         </div>
 
@@ -324,7 +426,7 @@
                     <h2 style="margin-bottom: 4px; border: none;">👥 Registered Accounts & Passwords</h2>
                     <span id="accountCountBadge" style="font-size: 13px; color: #64748b; font-weight: 600;">Admins: 0 | Users: 0</span>
                 </div>
-                <button onclick="loadAccounts()" style="background: #64748b; padding: 7px 14px; font-size: 13px;">🔄 Refresh</button>
+                <button onclick="loadAccounts()" class="btn-secondary">🔄 Refresh</button>
             </div>
             <div style="overflow-x: auto;">
                 <table>
@@ -350,9 +452,15 @@
         <!-- 左侧：提交工单与触发 AI Recommendation -->
         <div class="card">
             <h2>📝 Report Issue & Submit Ticket</h2>
-            <div class="form-group">
-                <label>Your Name *</label>
-                <input type="text" id="userName" placeholder="Enter your full name">
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div>
+                    <label>Your Name *</label>
+                    <input type="text" id="userName" placeholder="Enter your full name">
+                </div>
+                <div>
+                    <label>Desk / Room Location (For Onsite Repair)</label>
+                    <input type="text" id="userLocation" placeholder="e.g., Floor 2, Desk 08">
+                </div>
             </div>
             <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div>
@@ -414,7 +522,7 @@
     <div class="tickets-section card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <h2 style="margin-bottom: 0; border: none;">📋 My Support Tickets (Private)</h2>
-            <button onclick="loadTickets()" style="background: #64748b; padding: 7px 14px; font-size: 13px;">🔄 Refresh</button>
+            <button onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
         </div>
         <div style="overflow-x: auto;">
             <table>
@@ -422,12 +530,11 @@
                     <tr>
                         <th>ID</th>
                         <th>Name</th>
-                        <th>Dept</th>
-                        <th>Category</th>
+                        <th>Dept / Cat</th>
                         <th>Priority</th>
                         <th>Description</th>
-                        <th>Admin Resolution / Reply</th>
-                        <th>Time</th>
+                        <th>Onsite Repair Schedule</th>
+                        <th>Resolution Method / Reply</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -437,27 +544,11 @@
     </div>
 </div>
 
-<!-- 管理员解决工单回复弹窗 -->
-<div id="resolveModal" class="modal-backdrop hidden">
-    <div class="modal-card">
-        <h3 id="resolveModalTitle">Resolve Ticket</h3>
-        <p class="modal-sub" id="resolveModalIssue"></p>
-        <div class="form-group">
-            <label>Resolution Note / Reply to User *</label>
-            <textarea id="resolveReplyInput" placeholder="Explain how the issue was fixed (e.g., Password reset to Temp@2026, or Network port reconfigured)..."></textarea>
-        </div>
-        <div class="modal-actions">
-            <button type="button" class="btn-secondary" style="padding: 10px 16px; font-size: 14px;" onclick="closeResolveModal()">Cancel</button>
-            <button type="button" class="btn-resolve" style="padding: 10px 16px; font-size: 14px;" onclick="confirmResolveTicket()">Confirm & Mark Resolved</button>
-        </div>
-    </div>
-</div>
-
 <script>
     let currentUserRole = "user";
     let syncTimer = null;
     let cachedTickets = [];
-    let resolvingTicketId = null;
+    let activeDetailTicketId = null;
 
     /* ==================== 淡色小流星背景动画 ==================== */
     const meteorCanvas = document.getElementById("meteorCanvas");
@@ -484,10 +575,10 @@
             this.size = 1.2 + Math.random() * 1.5;
             this.alpha = 0.22 + Math.random() * 0.35;
             const palette = [
-                "99, 102, 241",   // 淡靛紫
-                "59, 130, 246",   // 淡天蓝
-                "14, 165, 233",   // 淡冰青
-                "139, 92, 246"    // 淡紫罗兰
+                "99, 102, 241",
+                "59, 130, 246",
+                "14, 165, 233",
+                "139, 92, 246"
             ];
             this.rgb = palette[Math.floor(Math.random() * palette.length)];
         }
@@ -514,7 +605,6 @@
             mCtx.lineTo(tailX, tailY);
             mCtx.stroke();
 
-            // 流星头部微光点
             mCtx.beginPath();
             mCtx.fillStyle = `rgba(255, 255, 255, ${this.alpha + 0.25})`;
             mCtx.arc(this.x, this.y, this.size * 0.85, 0, Math.PI * 2);
@@ -576,10 +666,12 @@
     }
 
     function switchAdminTab(tab) {
+        activeDetailTicketId = null;
         document.getElementById("navTickets").classList.remove("active");
         document.getElementById("navAccounts").classList.remove("active");
 
         document.getElementById("adminTicketsView").classList.add("hidden");
+        document.getElementById("adminTicketDetailView").classList.add("hidden");
         document.getElementById("adminAccountsView").classList.add("hidden");
 
         if (tab === "tickets") {
@@ -590,6 +682,65 @@
             document.getElementById("navAccounts").classList.add("active");
             document.getElementById("adminAccountsView").classList.remove("hidden");
             loadAccounts();
+        }
+    }
+
+    /* 点击 Requester 进入二级详情页面 */
+    function openTicketDetail(ticketId) {
+        const ticket = cachedTickets.find(t => t.id === ticketId);
+        if (!ticket) return;
+
+        activeDetailTicketId = ticketId;
+        document.getElementById("adminTicketsView").classList.add("hidden");
+        document.getElementById("adminAccountsView").classList.add("hidden");
+        document.getElementById("adminTicketDetailView").classList.remove("hidden");
+
+        document.getElementById("detailTitle").textContent = `Ticket #${ticket.id} — ${ticket.name}`;
+        document.getElementById("detailSubtitle").textContent = `Created at ${ticket.created_at} by @${ticket.owner_username}`;
+        document.getElementById("detailRequester").textContent = `${ticket.name} (@${ticket.owner_username})`;
+        document.getElementById("detailDeptCat").textContent = `${ticket.department} / ${ticket.category}`;
+        document.getElementById("detailPriorityStatus").innerHTML = `${ticket.priority} &nbsp; ${statusBadgeHtml(ticket.status)}`;
+        document.getElementById("detailDescription").textContent = ticket.description;
+
+        document.getElementById("detailOnsiteRequired").value = ticket.onsite_required || "No";
+        document.getElementById("detailOnsiteTime").value = ticket.onsite_time || "";
+        document.getElementById("detailOnsiteLocation").value = ticket.onsite_location || "";
+        document.getElementById("detailAdminReply").value = ticket.admin_reply || "";
+        document.getElementById("detailStatusSelect").value = ticket.status || "Open";
+    }
+
+    function backToTicketsList() {
+        activeDetailTicketId = null;
+        document.getElementById("adminTicketDetailView").classList.add("hidden");
+        document.getElementById("adminTicketsView").classList.remove("hidden");
+        loadTickets();
+    }
+
+    async function saveTicketDetail() {
+        if (!activeDetailTicketId) return;
+        const status = document.getElementById("detailStatusSelect").value;
+        const admin_reply = document.getElementById("detailAdminReply").value.trim();
+        const onsite_required = document.getElementById("detailOnsiteRequired").value;
+        const onsite_time = document.getElementById("detailOnsiteTime").value.trim();
+        const onsite_location = document.getElementById("detailOnsiteLocation").value.trim();
+
+        const res = await fetch(`/api/tickets/${activeDetailTicketId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                status,
+                admin_reply,
+                onsite_required,
+                onsite_time,
+                onsite_location
+            })
+        });
+
+        if (res.ok) {
+            alert("Ticket resolution & schedule saved!");
+            backToTicketsList();
+        } else {
+            alert("Failed to save ticket details.");
         }
     }
 
@@ -661,7 +812,7 @@
         if (role === "admin") {
             document.getElementById("userApp").classList.add("hidden");
             document.getElementById("adminApp").classList.remove("hidden");
-            document.getElementById("headerSubtitle").textContent = "Admin Console: Triage tickets, send resolution feedback to users, and manage accounts.";
+            document.getElementById("headerSubtitle").textContent = "Admin Console: Click any requester to write resolution methods, schedule onsite repair, and manage accounts.";
             switchAdminTab("tickets");
         } else {
             document.getElementById("adminApp").classList.add("hidden");
@@ -671,7 +822,9 @@
         }
 
         if (syncTimer) clearInterval(syncTimer);
-        syncTimer = setInterval(loadTickets, 10000);
+        syncTimer = setInterval(() => {
+            if (!activeDetailTicketId) loadTickets();
+        }, 10000);
     }
 
     async function initSession() {
@@ -718,6 +871,7 @@
 
     async function submitTicket() {
         const name = document.getElementById("userName").value.trim();
+        const onsite_location = document.getElementById("userLocation").value.trim();
         const department = document.getElementById("userDept").value;
         const category = document.getElementById("ticketCat").value;
         const priority = document.getElementById("ticketPriority").value;
@@ -731,7 +885,7 @@
         const response = await fetch("/api/tickets", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, department, category, priority, description })
+            body: JSON.stringify({ name, department, category, priority, description, onsite_location })
         });
 
         if (response.ok) {
@@ -741,46 +895,6 @@
         } else {
             alert("Failed to submit ticket.");
         }
-    }
-
-    async function markInProgress(id) {
-        await fetch(`/api/tickets/${id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: "In Progress" })
-        });
-        loadTickets();
-    }
-
-    function openResolveModal(id) {
-        const ticket = cachedTickets.find(t => t.id === id);
-        if (!ticket) return;
-        resolvingTicketId = id;
-        document.getElementById("resolveModalTitle").textContent = `Resolve Ticket #${ticket.id} (${ticket.name})`;
-        document.getElementById("resolveModalIssue").textContent = `Issue: ${ticket.description}`;
-        document.getElementById("resolveReplyInput").value = ticket.admin_reply || "";
-        document.getElementById("resolveModal").classList.remove("hidden");
-    }
-
-    function closeResolveModal() {
-        resolvingTicketId = null;
-        document.getElementById("resolveModal").classList.add("hidden");
-    }
-
-    async function confirmResolveTicket() {
-        if (!resolvingTicketId) return;
-        const reply = document.getElementById("resolveReplyInput").value.trim();
-        if (!reply) {
-            alert("Please enter a resolution note or reply for the user.");
-            return;
-        }
-        await fetch(`/api/tickets/${resolvingTicketId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: "Resolved", admin_reply: reply })
-        });
-        closeResolveModal();
-        loadTickets();
     }
 
     function statusBadgeHtml(status) {
@@ -808,31 +922,25 @@
 
         filtered.forEach(t => {
             const tr = document.createElement("tr");
-            const replyHtml = t.admin_reply
-                ? `<div class="reply-note">${t.admin_reply}</div>`
-                : `<span style="color: #94a3b8; font-size: 12px;">No reply yet</span>`;
+            const onsiteBadge = (t.onsite_required && t.onsite_required !== "No")
+                ? `<span class="badge onsite-yes">🚐 ${t.onsite_required}</span><div style="font-size: 11px; color: #475569; margin-top: 3px;">${t.onsite_time || "Time TBD"}</div>`
+                : `<span style="color: #94a3b8; font-size: 12px;">Remote</span>`;
 
-            let actionBtns = "";
-            if (t.status === "Open") {
-                actionBtns = `
-                    <button class="btn-progress" onclick="markInProgress(${t.id})">Start</button>
-                    <button class="btn-resolve" onclick="openResolveModal(${t.id})">Resolve & Reply</button>
-                `;
-            } else if (t.status === "In Progress") {
-                actionBtns = `<button class="btn-resolve" onclick="openResolveModal(${t.id})">Resolve & Reply</button>`;
-            } else {
-                actionBtns = `<button class="btn-secondary" onclick="openResolveModal(${t.id})">Edit Reply</button>`;
-            }
+            const replyIndicator = t.admin_reply
+                ? `<span style="font-size: 11px; color: #16a34a; font-weight: 600;">✓ Replied</span>`
+                : `<span style="font-size: 11px; color: #94a3b8;">Awaiting Reply</span>`;
 
             tr.innerHTML = `
                 <td>#${t.id}</td>
-                <td><strong>${t.name}</strong><div style="font-size: 11px; color: #64748b;">@${t.owner_username}</div></td>
+                <td>
+                    <a class="requester-link" onclick="openTicketDetail(${t.id})">${t.name} →</a>
+                    <div style="font-size: 11px; color: #64748b; margin-top: 4px;">@${t.owner_username} · ${replyIndicator}</div>
+                </td>
                 <td>${t.department}<div style="font-size: 11px; color: #64748b;">${t.category}</div></td>
                 <td><strong>${t.priority}</strong></td>
-                <td style="max-width: 240px;">${t.description}<div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">${t.created_at}</div></td>
-                <td>${replyHtml}</td>
+                <td style="max-width: 280px;">${t.description}<div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">${t.created_at}</div></td>
+                <td>${onsiteBadge}</td>
                 <td>${statusBadgeHtml(t.status)}</td>
-                <td style="white-space: nowrap;">${actionBtns}</td>
             `;
             tbody.appendChild(tr);
         });
@@ -858,15 +966,21 @@
                 const replyHtml = t.admin_reply
                     ? `<div class="reply-note">${t.admin_reply}</div>`
                     : `<span style="color: #94a3b8; font-size: 12px;">Pending IT review</span>`;
+
+                const onsiteHtml = (t.onsite_required && t.onsite_required !== "No")
+                    ? `<span class="badge onsite-yes">🚐 ${t.onsite_required}</span>
+                       <div style="font-size: 12px; color: #0f172a; margin-top: 4px;"><strong>Time:</strong> ${t.onsite_time || "TBD"}</div>
+                       <div style="font-size: 11px; color: #64748b;"><strong>Loc:</strong> ${t.onsite_location || "Not specified"}</div>`
+                    : `<span style="color: #94a3b8; font-size: 12px;">Not required</span>`;
+
                 tr.innerHTML = `
                     <td>#${t.id}</td>
                     <td><strong>${t.name}</strong></td>
-                    <td>${t.department}</td>
-                    <td>${t.category}</td>
+                    <td>${t.department}<div style="font-size: 11px; color: #64748b;">${t.category}</div></td>
                     <td>${t.priority}</td>
-                    <td>${t.description}</td>
+                    <td>${t.description}<div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">${t.created_at}</div></td>
+                    <td>${onsiteHtml}</td>
                     <td>${replyHtml}</td>
-                    <td style="font-size: 12px; color: #64748b;">${t.created_at}</td>
                     <td>${statusBadgeHtml(t.status)}</td>
                 `;
                 tbody.appendChild(tr);
@@ -918,7 +1032,7 @@
                 <td><strong>${u.username}</strong></td>
                 <td>
                     <span id="pw_${u.id}" data-shown="0" style="font-family: monospace; margin-right: 8px;">••••••••</span>
-                    <button class="btn-secondary" onclick="toggleTablePassword('pw_${u.id}', this, '${safePw}')">Show</button>
+                    <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="toggleTablePassword('pw_${u.id}', this, '${safePw}')">Show</button>
                 </td>
                 <td style="white-space: nowrap;">
                     <button class="btn-progress" onclick="resetAccountPassword(${u.id}, '${u.username}')">Reset PW</button>
