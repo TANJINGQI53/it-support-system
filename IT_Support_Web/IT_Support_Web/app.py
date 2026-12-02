@@ -47,10 +47,16 @@ def init_db():
                 description TEXT NOT NULL,
                 status TEXT DEFAULT 'Open',
                 admin_reply TEXT DEFAULT '',
+                onsite_required TEXT DEFAULT 'No',
+                onsite_time TEXT DEFAULT '',
+                onsite_location TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             )
         ''')
         c.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS admin_reply TEXT DEFAULT ''")
+        c.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS onsite_required TEXT DEFAULT 'No'")
+        c.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS onsite_time TEXT DEFAULT ''")
+        c.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS onsite_location TEXT DEFAULT ''")
     else:
         c.execute('''
             CREATE TABLE IF NOT EXISTS users (
@@ -77,13 +83,22 @@ def init_db():
                 description TEXT NOT NULL,
                 status TEXT DEFAULT 'Open',
                 admin_reply TEXT DEFAULT '',
+                onsite_required TEXT DEFAULT 'No',
+                onsite_time TEXT DEFAULT '',
+                onsite_location TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             )
         ''')
         c.execute("PRAGMA table_info(tickets)")
         t_cols = [row[1] for row in c.fetchall()]
-        if "admin_reply" not in t_cols:
-            c.execute("ALTER TABLE tickets ADD COLUMN admin_reply TEXT DEFAULT ''")
+        for col_name, col_def in [
+            ("admin_reply", "TEXT DEFAULT ''"),
+            ("onsite_required", "TEXT DEFAULT 'No'"),
+            ("onsite_time", "TEXT DEFAULT ''"),
+            ("onsite_location", "TEXT DEFAULT ''")
+        ]:
+            if col_name not in t_cols:
+                c.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} {col_def}")
 
     admin_user = os.environ.get("ADMIN_USER", "admin")
     admin_pass = os.environ.get("ADMIN_PASS", "admin123")
@@ -337,6 +352,7 @@ def create_ticket():
     category = data.get('category', 'Other').strip()
     priority = data.get('priority', 'Medium').strip()
     description = data.get('description', '').strip()
+    onsite_location = data.get('onsite_location', '').strip()
 
     if not name or not description:
         return jsonify({'error': 'Name and description are required.'}), 400
@@ -346,14 +362,14 @@ def create_ticket():
     c = conn.cursor()
     if DATABASE_URL:
         c.execute('''
-            INSERT INTO tickets (owner_username, name, department, category, priority, description, status, admin_reply, created_at)
-            VALUES (%s, %s, %s, %s, %s, %s, 'Open', '', %s)
-        ''', (owner_username, name, department, category, priority, description, created_at))
+            INSERT INTO tickets (owner_username, name, department, category, priority, description, status, admin_reply, onsite_required, onsite_time, onsite_location, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, 'Open', '', 'No', '', %s, %s)
+        ''', (owner_username, name, department, category, priority, description, onsite_location, created_at))
     else:
         c.execute('''
-            INSERT INTO tickets (owner_username, name, department, category, priority, description, status, admin_reply, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, 'Open', '', ?)
-        ''', (owner_username, name, department, category, priority, description, created_at))
+            INSERT INTO tickets (owner_username, name, department, category, priority, description, status, admin_reply, onsite_required, onsite_time, onsite_location, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'Open', '', 'No', '', ?, ?)
+        ''', (owner_username, name, department, category, priority, description, onsite_location, created_at))
     conn.commit()
     conn.close()
     return jsonify({'message': 'Ticket created successfully'}), 201
@@ -364,24 +380,29 @@ def update_ticket(ticket_id):
         return jsonify({'error': 'Admin privileges required.'}), 403
 
     data = request.get_json()
-    new_status = data.get('status', 'Resolved')
-    admin_reply = data.get('admin_reply')
+    new_status = data.get('status', 'Open').strip()
+    admin_reply = data.get('admin_reply', '').strip()
+    onsite_required = data.get('onsite_required', 'No').strip()
+    onsite_time = data.get('onsite_time', '').strip()
+    onsite_location = data.get('onsite_location', '').strip()
 
     conn = get_db()
     c = conn.cursor()
-    if admin_reply is not None:
-        if DATABASE_URL:
-            c.execute('UPDATE tickets SET status = %s, admin_reply = %s WHERE id = %s', (new_status, admin_reply.strip(), ticket_id))
-        else:
-            c.execute('UPDATE tickets SET status = ?, admin_reply = ? WHERE id = ?', (new_status, admin_reply.strip(), ticket_id))
+    if DATABASE_URL:
+        c.execute('''
+            UPDATE tickets
+            SET status = %s, admin_reply = %s, onsite_required = %s, onsite_time = %s, onsite_location = %s
+            WHERE id = %s
+        ''', (new_status, admin_reply, onsite_required, onsite_time, onsite_location, ticket_id))
     else:
-        if DATABASE_URL:
-            c.execute('UPDATE tickets SET status = %s WHERE id = %s', (new_status, ticket_id))
-        else:
-            c.execute('UPDATE tickets SET status = ? WHERE id = ?', (new_status, ticket_id))
+        c.execute('''
+            UPDATE tickets
+            SET status = ?, admin_reply = ?, onsite_required = ?, onsite_time = ?, onsite_location = ?
+            WHERE id = ?
+        ''', (new_status, admin_reply, onsite_required, onsite_time, onsite_location, ticket_id))
     conn.commit()
     conn.close()
-    return jsonify({'message': 'Ticket updated'})
+    return jsonify({'message': 'Ticket updated successfully'})
 
 def get_instant_kb_recommendation(category, description):
     kb = {
@@ -394,7 +415,7 @@ def get_instant_kb_recommendation(category, description):
             "• Forget the Wi-Fi network and re-enter credentials, or test with an Ethernet cable.\n"
             "• Restart your router / access point if multiple devices are affected.\n\n"
             "3. Escalation Criteria\n"
-            "Submit a ticket if only your workstation fails to obtain an IP address (port/VLAN assignment check required)."
+            "Submit a ticket if only your workstation fails to obtain an IP address (onsite port check may be required)."
         ),
         "Hardware": (
             "1. Quick Diagnosis\n"
@@ -404,7 +425,7 @@ def get_instant_kb_recommendation(category, description):
             "• Test the device on a different wall outlet or port to rule out cable/dock failure.\n"
             "• Check Device Manager / System Information for warning icons on the affected component.\n\n"
             "3. Escalation Criteria\n"
-            "Submit a ticket immediately if there is physical damage, overheating, battery swelling, or no power indicator."
+            "Submit a ticket with your desk/room location so an IT engineer can schedule an onsite hardware inspection."
         ),
         "Software": (
             "1. Quick Diagnosis\n"
@@ -434,7 +455,7 @@ def get_instant_kb_recommendation(category, description):
             "• Cancel all stuck documents in 'Printers & Scanners' -> 'Open print queue'.\n"
             "• Restart the printer and verify both PC and printer are on the same office subnet.\n\n"
             "3. Escalation Criteria\n"
-            "Submit a ticket if the print spooler service needs restarting or network printer IP remapping is needed."
+            "Submit a ticket with the printer location so an IT technician can perform onsite maintenance."
         )
     }
     base = kb.get(category, kb["Software"])
