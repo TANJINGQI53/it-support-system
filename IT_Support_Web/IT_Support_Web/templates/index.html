@@ -142,9 +142,23 @@
         .onsite-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 10px; }
         @media (max-width: 768px) { .onsite-grid { grid-template-columns: 1fr; } }
 
-        /* 普通用户双栏布局 */
-        .container { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; }
-        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+        /* ==================== 普通用户主舞台：左侧表单 + 右侧全身小机器人 ==================== */
+        .user-workspace {
+            display: grid;
+            grid-template-columns: 1.35fr 0.65fr;
+            gap: 28px;
+            max-width: 1320px;
+            margin: 0 auto;
+            align-items: center;
+        }
+        @media (max-width: 900px) {
+            .user-workspace { grid-template-columns: 1fr; }
+        }
+
+        /* 左侧提交工单卡片（作为定位基准，方便AI说话框覆盖在上方） */
+        .ticket-form-wrapper {
+            position: relative;
+        }
 
         .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
         .card h2 { font-size: 18px; color: #0f172a; margin-bottom: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
@@ -156,239 +170,383 @@
         button { background: #2563eb; color: white; border: none; padding: 12px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
         button:hover { background: #1d4ed8; }
 
-        /* ==================== 拟人化小电脑人 + 对话气泡样式 ==================== */
-        .bot-stage {
-            min-height: 365px;
-            max-height: 480px;
-            border-radius: 14px;
-            padding: 18px;
-            background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
-            border: 1px solid #dbeafe;
+        /* 覆盖在提交工单卡片上的 AI 说话大弹出气泡 */
+        .speech-overlay-bubble {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(8px);
+            border: 2px solid #3b82f6;
+            border-radius: 16px;
+            padding: 22px 24px;
+            box-shadow: 0 20px 45px rgba(37, 99, 235, 0.18), 0 4px 16px rgba(15, 23, 42, 0.08);
             display: flex;
             flex-direction: column;
-            gap: 14px;
-            overflow-y: auto;
+            justify-content: space-between;
+            animation: bubblePopIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .bot-header-row {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        /* 小电脑人整体浮动动画 */
-        .pc-bot {
-            position: relative;
-            width: 68px;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            animation: botFloat 3s ease-in-out infinite;
-        }
-
-        @keyframes botFloat {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-5px); }
-        }
-
-        /* 天线 */
-        .bot-antenna {
-            width: 3px;
-            height: 10px;
-            background: #60a5fa;
-            border-radius: 2px;
-            position: relative;
-        }
-        .bot-antenna::before {
+        /* 气泡右侧指向小机器人的三角尾巴 */
+        .speech-overlay-bubble::after {
             content: "";
             position: absolute;
-            top: -6px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #38bdf8;
-            box-shadow: 0 0 8px #38bdf8;
-            transition: background 0.3s, box-shadow 0.3s;
+            right: -11px;
+            top: 46%;
+            width: 19px;
+            height: 19px;
+            background: #ffffff;
+            border-top: 2px solid #3b82f6;
+            border-right: 2px solid #3b82f6;
+            transform: rotate(45deg);
+        }
+        @media (max-width: 900px) {
+            .speech-overlay-bubble::after { display: none; }
         }
 
-        /* 显示器外壳 */
-        .bot-monitor {
-            width: 62px;
-            height: 46px;
-            background: linear-gradient(145deg, #3b82f6, #1d4ed8);
-            border-radius: 12px;
-            padding: 5px;
-            box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+        @keyframes bubblePopIn {
+            from { opacity: 0; transform: scale(0.95) translateX(12px); }
+            to { opacity: 1; transform: scale(1) translateX(0); }
+        }
+
+        .bubble-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+        .bubble-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e40af;
             display: flex;
             align-items: center;
-            justify-content: center;
+            gap: 8px;
+        }
+        .bubble-body {
+            flex: 1;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.68;
+            color: #1e293b;
+            white-space: pre-wrap;
+            padding-right: 4px;
+        }
+        .bubble-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 12px;
+            margin-top: 12px;
         }
 
-        /* 电子屏幕 */
-        .bot-screen {
+        /* ==================== 右侧全身小机器人舞台（无大框框） ==================== */
+        .robot-stand-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            position: relative;
+        }
+
+        /* 机器人头顶的迷你状态小提示气泡 */
+        .mini-thought-pill {
+            background: white;
+            border: 1.5px solid #bfdbfe;
+            color: #1e40af;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.1);
+            margin-bottom: 14px;
+            position: relative;
+            text-align: center;
+            max-width: 240px;
+            transition: all 0.25s;
+        }
+        .mini-thought-pill::after {
+            content: "";
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 10px;
+            height: 10px;
+            background: white;
+            border-right: 1.5px solid #bfdbfe;
+            border-bottom: 1.5px solid #bfdbfe;
+        }
+
+        /* 全身小机器人主体 */
+        .full-robot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: robotHover 3.2s ease-in-out infinite;
+            user-select: none;
+        }
+
+        @keyframes robotHover {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* 1. 头部天线 */
+        .rb-antenna-rod {
+            width: 4px;
+            height: 16px;
+            background: #60a5fa;
+            border-radius: 3px;
+            position: relative;
+        }
+        .rb-antenna-ball {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 10px #38bdf8;
+            transition: all 0.3s;
+        }
+
+        /* 2. 显示器脑袋 */
+        .rb-head {
+            width: 104px;
+            height: 74px;
+            background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+            border-radius: 20px;
+            padding: 8px;
+            box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
+            position: relative;
+        }
+        /* 左右小耳朵 */
+        .rb-head::before, .rb-head::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 24px;
+            background: #93c5fd;
+            border-radius: 4px;
+        }
+        .rb-head::before { left: -8px; }
+        .rb-head::after { right: -8px; }
+
+        .rb-face-screen {
             width: 100%;
             height: 100%;
             background: #0f172a;
-            border-radius: 8px;
+            border-radius: 13px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 5px;
-            position: relative;
-            overflow: hidden;
+            gap: 8px;
         }
-
-        .bot-eyes {
+        .rb-eyes {
             display: flex;
-            gap: 11px;
+            gap: 18px;
         }
-
-        .bot-eye {
-            width: 7px;
-            height: 9px;
+        .rb-eye {
+            width: 11px;
+            height: 14px;
             background: #38bdf8;
             border-radius: 50%;
-            box-shadow: 0 0 6px #38bdf8;
-            animation: eyeBlink 4.2s infinite;
+            box-shadow: 0 0 8px #38bdf8;
+            animation: rbBlink 4s infinite;
         }
-
-        @keyframes eyeBlink {
+        @keyframes rbBlink {
             0%, 92%, 100% { transform: scaleY(1); }
-            95% { transform: scaleY(0.12); }
+            95% { transform: scaleY(0.1); }
         }
-
-        .bot-mouth {
-            width: 14px;
-            height: 6px;
-            border-bottom: 2.5px solid #38bdf8;
-            border-radius: 0 0 10px 10px;
+        .rb-mouth {
+            width: 22px;
+            height: 9px;
+            border-bottom: 3px solid #38bdf8;
+            border-radius: 0 0 14px 14px;
             transition: all 0.25s;
         }
 
-        /* 脖子与键盘底座 */
-        .bot-neck {
-            width: 14px;
-            height: 4px;
+        /* 3. 脖子 */
+        .rb-neck {
+            width: 24px;
+            height: 7px;
             background: #93c5fd;
         }
-        .bot-base {
-            width: 48px;
-            height: 6px;
-            background: linear-gradient(90deg, #2563eb, #60a5fa);
-            border-radius: 4px;
-            box-shadow: 0 3px 6px rgba(37, 99, 235, 0.2);
-        }
 
-        /* 状态 1：思考中 (Thinking) */
-        .pc-bot.thinking .bot-antenna::before {
-            background: #f59e0b;
-            box-shadow: 0 0 12px #f59e0b;
-            animation: pulseGlow 0.7s infinite alternate;
+        /* 4. 躯干 + 左右手臂 */
+        .rb-torso-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
-        .pc-bot.thinking .bot-eye {
-            background: #fbbf24;
-            box-shadow: 0 0 6px #fbbf24;
-            animation: eyeLookAround 1s ease-in-out infinite alternate;
-        }
-        .pc-bot.thinking .bot-mouth {
-            width: 7px;
-            height: 7px;
-            border: 2px solid #fbbf24;
-            border-radius: 50%;
-        }
-
-        @keyframes pulseGlow {
-            from { transform: translateX(-50%) scale(0.9); }
-            to { transform: translateX(-50%) scale(1.35); }
-        }
-        @keyframes eyeLookAround {
-            from { transform: translateX(-3px); }
-            to { transform: translateX(3px); }
-        }
-
-        /* 状态 2：开心说话中 (Speaking) */
-        .pc-bot.speaking .bot-eye {
-            background: #34d399;
-            box-shadow: 0 0 8px #34d399;
-            border-radius: 6px 6px 2px 2px;
-            height: 7px;
-        }
-        .pc-bot.speaking .bot-mouth {
+        .rb-arm {
             width: 14px;
-            height: 7px;
-            background: #34d399;
-            border: none;
-            border-radius: 2px 2px 10px 10px;
-            animation: mouthTalk 0.35s infinite alternate;
+            height: 46px;
+            background: linear-gradient(180deg, #60a5fa, #2563eb);
+            border-radius: 10px;
+            transform-origin: top center;
+            transition: transform 0.3s;
         }
-        @keyframes mouthTalk {
-            from { transform: scaleY(0.5); }
-            to { transform: scaleY(1.15); }
+        .rb-arm.left {
+            animation: armWaveLeft 3.2s ease-in-out infinite;
+        }
+        .rb-arm.right {
+            animation: armWaveRight 3.2s ease-in-out infinite;
+        }
+        @keyframes armWaveLeft {
+            0%, 100% { transform: rotate(10deg); }
+            50% { transform: rotate(22deg); }
+        }
+        @keyframes armWaveRight {
+            0%, 100% { transform: rotate(-10deg); }
+            50% { transform: rotate(-22deg); }
         }
 
-        .bot-status-tag {
-            font-size: 12px;
-            font-weight: 700;
-            color: #1e40af;
+        .rb-body {
+            width: 82px;
+            height: 66px;
+            background: linear-gradient(160deg, #eff6ff, #dbeafe);
+            border: 3px solid #3b82f6;
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.14);
         }
-        .bot-status-sub {
-            font-size: 11.5px;
-            color: #64748b;
-            margin-top: 2px;
+        .rb-chest-core {
+            width: 34px;
+            height: 18px;
+            background: #1e3a8a;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
         }
+        .rb-core-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #38bdf8;
+        }
+        .rb-core-dot:nth-child(2) { background: #34d399; }
+        .rb-core-dot:nth-child(3) { background: #fbbf24; }
 
-        /* 对话气泡 */
-        .speech-bubble {
+        /* 5. 双腿与脚丫 */
+        .rb-legs {
+            display: flex;
+            gap: 18px;
+            margin-top: -2px;
+        }
+        .rb-leg {
+            width: 14px;
+            height: 24px;
+            background: #3b82f6;
+            border-radius: 0 0 6px 6px;
             position: relative;
-            background: #ffffff;
-            border: 1.5px solid #bfdbfe;
-            border-radius: 14px;
-            padding: 15px 17px;
-            font-size: 13.8px;
-            line-height: 1.65;
-            color: #1e293b;
-            white-space: pre-wrap;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.06);
         }
-
-        /* 气泡顶部指向小电脑人的小三角 */
-        .speech-bubble::before {
+        .rb-leg::after {
             content: "";
             position: absolute;
-            top: -9px;
-            left: 26px;
-            width: 15px;
-            height: 15px;
-            background: #ffffff;
-            border-top: 1.5px solid #bfdbfe;
-            border-left: 1.5px solid #bfdbfe;
-            transform: rotate(45deg);
-        }
-
-        /* 思考中的三个跳动圆点 */
-        .typing-dots {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 0;
-        }
-        .typing-dots span {
-            width: 8px;
+            bottom: -4px;
+            left: -4px;
+            width: 22px;
             height: 8px;
-            background: #3b82f6;
-            border-radius: 50%;
-            animation: dotBounce 1.2s infinite ease-in-out;
+            background: #1d4ed8;
+            border-radius: 8px;
         }
-        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
-        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
 
-        @keyframes dotBounce {
-            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
-            40% { transform: scale(1.15); opacity: 1; }
+        /* 地面投影 */
+        .rb-shadow {
+            width: 88px;
+            height: 12px;
+            background: radial-gradient(ellipse at center, rgba(37, 99, 235, 0.22) 0%, rgba(37, 99, 235, 0) 70%);
+            margin-top: 10px;
+            animation: shadowPulse 3.2s ease-in-out infinite;
+        }
+        @keyframes shadowPulse {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(0.82); opacity: 0.55; }
+        }
+
+        /* ==================== 机器人状态切换：思考中 (thinking) ==================== */
+        .full-robot.thinking .rb-antenna-ball {
+            background: #f59e0b;
+            box-shadow: 0 0 15px #f59e0b;
+            animation: thinkAntenna 0.6s infinite alternate;
+        }
+        .full-robot.thinking .rb-eye {
+            background: #fbbf24;
+            box-shadow: 0 0 8px #fbbf24;
+            animation: thinkEyes 0.9s ease-in-out infinite alternate;
+        }
+        .full-robot.thinking .rb-mouth {
+            width: 11px;
+            height: 11px;
+            border: 3px solid #fbbf24;
+            border-radius: 50%;
+        }
+        /* 思考时右手托腮/举起思考动作 */
+        .full-robot.thinking .rb-arm.left {
+            transform: rotate(125deg);
+            animation: none;
+        }
+        .full-robot.thinking .rb-arm.right {
+            animation: thinkArmScratch 0.7s ease-in-out infinite alternate;
+        }
+
+        @keyframes thinkAntenna {
+            from { transform: translateX(-50%) scale(0.9); }
+            to { transform: translateX(-50%) scale(1.4); }
+        }
+        @keyframes thinkEyes {
+            from { transform: translate(-4px, -2px); }
+            to { transform: translate(4px, -2px); }
+        }
+        @keyframes thinkArmScratch {
+            from { transform: rotate(-25deg); }
+            to { transform: rotate(-45deg); }
+        }
+
+        /* ==================== 机器人状态切换：说话解答中 (speaking) ==================== */
+        .full-robot.speaking .rb-antenna-ball {
+            background: #10b981;
+            box-shadow: 0 0 14px #10b981;
+        }
+        .full-robot.speaking .rb-eye {
+            background: #34d399;
+            box-shadow: 0 0 8px #34d399;
+            border-radius: 8px 8px 2px 2px;
+            height: 10px;
+        }
+        .full-robot.speaking .rb-mouth {
+            width: 22px;
+            height: 11px;
+            background: #34d399;
+            border: none;
+            border-radius: 3px 3px 14px 14px;
+            animation: speakMouth 0.3s infinite alternate;
+        }
+        /* 说话时左手指向左侧对话框 */
+        .full-robot.speaking .rb-arm.left {
+            transform: rotate(68deg);
+            animation: none;
+        }
+        @keyframes speakMouth {
+            from { transform: scaleY(0.5); }
+            to { transform: scaleY(1.15); }
         }
 
         .btn-ai { background: linear-gradient(135deg, #4f46e5, #2563eb); }
@@ -674,95 +832,115 @@
 
 <!-- ==================== 普通用户主界面 ==================== -->
 <div id="userApp" class="hidden">
-    <div class="container">
-        <!-- 左侧：提交工单与触发 AI Recommendation -->
-        <div class="card">
-            <h2>📝 Report Issue & Submit Ticket</h2>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                <div>
-                    <label>Your Name *</label>
-                    <input type="text" id="userName" placeholder="Enter your full name">
+    <div class="user-workspace">
+        <!-- 左侧：唯一表单卡片 + AI 说话覆盖气泡 -->
+        <div class="ticket-form-wrapper">
+            <div class="card">
+                <h2>📝 Report Issue & Submit Ticket</h2>
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div>
+                        <label>Your Name *</label>
+                        <input type="text" id="userName" placeholder="Enter your full name">
+                    </div>
+                    <div>
+                        <label>Desk / Room Location (For Onsite Repair)</label>
+                        <input type="text" id="userLocation" placeholder="e.g., Floor 2, Desk 08">
+                    </div>
                 </div>
-                <div>
-                    <label>Desk / Room Location (For Onsite Repair)</label>
-                    <input type="text" id="userLocation" placeholder="e.g., Floor 2, Desk 08">
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div>
+                        <label>Department</label>
+                        <select id="userDept">
+                            <option value="IT">IT</option>
+                            <option value="HR">HR</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Operations">Operations</option>
+                            <option value="Student / Staff">Student / Staff</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Category</label>
+                        <select id="ticketCat">
+                            <option value="Network / Wi-Fi">Network / Wi-Fi</option>
+                            <option value="Hardware">Hardware</option>
+                            <option value="Software">Software</option>
+                            <option value="Account / Password">Account / Password</option>
+                            <option value="Printer">Printer</option>
+                        </select>
+                    </div>
                 </div>
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                <div>
-                    <label>Department</label>
-                    <select id="userDept">
-                        <option value="IT">IT</option>
-                        <option value="HR">HR</option>
-                        <option value="Finance">Finance</option>
-                        <option value="Operations">Operations</option>
-                        <option value="Student / Staff">Student / Staff</option>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="ticketPriority">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                        <option value="Urgent">Urgent</option>
                     </select>
                 </div>
-                <div>
-                    <label>Category</label>
-                    <select id="ticketCat">
-                        <option value="Network / Wi-Fi">Network / Wi-Fi</option>
-                        <option value="Hardware">Hardware</option>
-                        <option value="Software">Software</option>
-                        <option value="Account / Password">Account / Password</option>
-                        <option value="Printer">Printer</option>
-                    </select>
+                <div class="form-group">
+                    <label>Issue Description *</label>
+                    <textarea id="ticketDesc" placeholder="Describe your problem in detail to get instant AI troubleshooting steps or submit a ticket..."></textarea>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn-ai" onclick="getAIRecommendation()">✨ Get AI Recommendation</button>
+                    <button type="button" onclick="submitTicket()">Submit Support Ticket</button>
                 </div>
             </div>
-            <div class="form-group">
-                <label>Priority</label>
-                <select id="ticketPriority">
-                    <option value="Low">Low</option>
-                    <option value="Medium" selected>Medium</option>
-                    <option value="High">High</option>
-                    <option value="Urgent">Urgent</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Issue Description *</label>
-                <textarea id="ticketDesc" placeholder="Describe your problem in detail to get instant AI troubleshooting steps or submit a ticket..."></textarea>
-            </div>
-            <div class="btn-row">
-                <button type="button" class="btn-ai" onclick="getAIRecommendation()">✨ Ask IT Helper Bot</button>
-                <button type="button" onclick="submitTicket()">Submit Support Ticket</button>
+
+            <!-- 点击 AI Recommendation 后，覆盖在提交工单区域上的小机器人说话气泡 -->
+            <div id="aiSpeechOverlay" class="speech-overlay-bubble hidden">
+                <div class="bubble-top-bar">
+                    <div class="bubble-title">🤖 IT Helper Bot's Recommendation</div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <button type="button" class="btn-search" onclick="searchWebSolution()">🔍 Web Search</button>
+                        <button type="button" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="closeSpeechOverlay()">✕ Close</button>
+                    </div>
+                </div>
+                <div id="aiBubbleText" class="bubble-body"></div>
+                <div class="bubble-footer">
+                    <button type="button" class="btn-secondary" onclick="closeSpeechOverlay()">Back to Ticket Form</button>
+                    <button type="button" onclick="closeAndSubmitTicket()">Still Need Help? Submit Ticket</button>
+                </div>
             </div>
         </div>
 
-        <!-- 右侧：小电脑人说话气泡面板 -->
-        <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 16px;">
-                <h2 style="margin-bottom: 0; border: none; padding-bottom: 0;">🤖 IT Helper Bot</h2>
-                <button type="button" class="btn-search" onclick="searchWebSolution()">🔍 Auto Web Search</button>
+        <!-- 右侧：全身小机器人站立区（无死板大框框） -->
+        <div class="robot-stand-zone">
+            <div id="robotMiniPill" class="mini-thought-pill">
+                👋 Fill in your issue on the left and click <strong>Get AI Recommendation</strong>!
             </div>
 
-            <div class="bot-stage" id="botStage">
-                <div class="bot-header-row">
-                    <!-- 纯 CSS 可爱小电脑人 -->
-                    <div id="pcBotAvatar" class="pc-bot">
-                        <div class="bot-antenna"></div>
-                        <div class="bot-monitor">
-                            <div class="bot-screen">
-                                <div class="bot-eyes">
-                                    <span class="bot-eye"></span>
-                                    <span class="bot-eye"></span>
-                                </div>
-                                <div class="bot-mouth"></div>
-                            </div>
+            <div id="fullRobot" class="full-robot">
+                <div class="rb-antenna-rod">
+                    <div class="rb-antenna-ball"></div>
+                </div>
+                <div class="rb-head">
+                    <div class="rb-face-screen">
+                        <div class="rb-eyes">
+                            <span class="rb-eye"></span>
+                            <span class="rb-eye"></span>
                         </div>
-                        <div class="bot-neck"></div>
-                        <div class="bot-base"></div>
-                    </div>
-
-                    <div>
-                        <div class="bot-status-tag" id="botStatusTag">IT Helper Bot · Online</div>
-                        <div class="bot-status-sub" id="botStatusSub">Ready to diagnose your issue</div>
+                        <div class="rb-mouth"></div>
                     </div>
                 </div>
-
-                <!-- 对话气泡 -->
-                <div class="speech-bubble" id="botSpeechBubble">Hi! I'm your AI IT Helper Bot 👋
-Fill in your issue category and description on the left, then click "✨ Ask IT Helper Bot" — I'll walk you through fixing it step by step!</div>
+                <div class="rb-neck"></div>
+                <div class="rb-torso-row">
+                    <div class="rb-arm left"></div>
+                    <div class="rb-body">
+                        <div class="rb-chest-core">
+                            <span class="rb-core-dot"></span>
+                            <span class="rb-core-dot"></span>
+                            <span class="rb-core-dot"></span>
+                        </div>
+                    </div>
+                    <div class="rb-arm right"></div>
+                </div>
+                <div class="rb-legs">
+                    <div class="rb-leg"></div>
+                    <div class="rb-leg"></div>
+                </div>
+                <div class="rb-shadow"></div>
             </div>
         </div>
     </div>
@@ -887,44 +1065,48 @@ Fill in your issue category and description on the left, then click "✨ Ask IT 
     }
     startMeteors();
 
-    /* ==================== 小电脑人说话与表情控制 ==================== */
-    function setBotState(state) {
-        const avatar = document.getElementById("pcBotAvatar");
-        const tag = document.getElementById("botStatusTag");
-        const sub = document.getElementById("botStatusSub");
-        avatar.classList.remove("thinking", "speaking");
-
-        if (state === "thinking") {
-            avatar.classList.add("thinking");
-            tag.textContent = "IT Helper Bot · Analyzing...";
-            sub.textContent = "Checking troubleshooting steps for you";
-        } else if (state === "speaking") {
-            avatar.classList.add("speaking");
-            tag.textContent = "IT Helper Bot · Speaking";
-            sub.textContent = "Here is what I found for your issue:";
-        } else {
-            tag.textContent = "IT Helper Bot · Online";
-            sub.textContent = "Ready to diagnose your issue";
-        }
+    /* ==================== 全身小机器人动作与说话气泡控制 ==================== */
+    function setRobotMode(mode, pillHtml) {
+        const robot = document.getElementById("fullRobot");
+        const pill = document.getElementById("robotMiniPill");
+        robot.classList.remove("thinking", "speaking");
+        if (mode === "thinking") robot.classList.add("thinking");
+        if (mode === "speaking") robot.classList.add("speaking");
+        if (pillHtml) pill.innerHTML = pillHtml;
     }
 
-    function botSpeakText(fullText) {
-        if (typewriterTimer) clearInterval(typewriterTimer);
-        const bubble = document.getElementById("botSpeechBubble");
-        const stage = document.getElementById("botStage");
-        bubble.textContent = "";
-        setBotState("speaking");
+    function closeSpeechOverlay() {
+        if (typewriterTimer) {
+            clearInterval(typewriterTimer);
+            typewriterTimer = null;
+        }
+        document.getElementById("aiSpeechOverlay").classList.add("hidden");
+        setRobotMode("idle", "👋 Ready whenever you need another check!");
+    }
 
-        let index = 0;
-        const step = 3; // 每次输出3个字符，兼顾打字机灵动感与阅读速度
+    function closeAndSubmitTicket() {
+        closeSpeechOverlay();
+        submitTicket();
+    }
+
+    function speakInOverlayBubble(fullText) {
+        if (typewriterTimer) clearInterval(typewriterTimer);
+        const overlay = document.getElementById("aiSpeechOverlay");
+        const body = document.getElementById("aiBubbleText");
+        overlay.classList.remove("hidden");
+        body.textContent = "";
+        setRobotMode("speaking", "💬 Here's how to fix it!");
+
+        let idx = 0;
+        const step = 3;
         typewriterTimer = setInterval(() => {
-            bubble.textContent += fullText.slice(index, index + step);
-            index += step;
-            stage.scrollTop = stage.scrollHeight;
-            if (index >= fullText.length) {
+            body.textContent += fullText.slice(idx, idx + step);
+            idx += step;
+            body.scrollTop = body.scrollHeight;
+            if (idx >= fullText.length) {
                 clearInterval(typewriterTimer);
                 typewriterTimer = null;
-                setBotState("idle");
+                setRobotMode("idle", "✅ Hope that helps! Close bubble anytime.");
             }
         }, 16);
     }
@@ -1082,7 +1264,7 @@ Fill in your issue category and description on the left, then click "✨ Ask IT 
     async function logout() {
         await fetch("/api/logout", { method: "POST" });
         if (syncTimer) clearInterval(syncTimer);
-        if (typewriterTimer) clearInterval(typewriterTimer);
+        closeSpeechOverlay();
         document.getElementById("adminApp").classList.add("hidden");
         document.getElementById("userApp").classList.add("hidden");
         document.getElementById("topHeader").classList.add("hidden");
@@ -1108,7 +1290,8 @@ Fill in your issue category and description on the left, then click "✨ Ask IT 
         } else {
             document.getElementById("adminApp").classList.add("hidden");
             document.getElementById("userApp").classList.remove("hidden");
-            document.getElementById("headerSubtitle").textContent = "Chat with IT Helper Bot for instant fixes, or submit a ticket for engineer support.";
+            document.getElementById("headerSubtitle").textContent = "Get instant AI troubleshooting recommendations, or submit a ticket for IT engineer support.";
+            closeSpeechOverlay();
             loadTickets();
         }
 
@@ -1138,16 +1321,15 @@ Fill in your issue category and description on the left, then click "✨ Ask IT 
         const category = document.getElementById("ticketCat").value;
         const priority = document.getElementById("ticketPriority").value;
         const description = document.getElementById("ticketDesc").value.trim();
-        const bubble = document.getElementById("botSpeechBubble");
 
         if (!description) {
-            botSpeakText("Oops! Please tell me a bit about your issue in the description box on the left first, so I know how to help you! 😊");
+            setRobotMode("speaking", "❗ Please describe your issue on the left first!");
+            setTimeout(() => setRobotMode("idle"), 2800);
             return;
         }
 
-        if (typewriterTimer) clearInterval(typewriterTimer);
-        setBotState("thinking");
-        bubble.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div> <span style="font-size:13px; color:#64748b; margin-left:6px;">Thinking about your ${category} issue...</span>`;
+        // 1. 机器人先进入全身思考状态（暂不遮挡表单，让用户看到机器人思考动作）
+        setRobotMode("thinking", "🤔 Thinking... analyzing your issue...");
 
         try {
             const response = await fetch("/api/recommend", {
@@ -1156,9 +1338,13 @@ Fill in your issue category and description on the left, then click "✨ Ask IT 
                 body: JSON.stringify({ department, category, priority, description })
             });
             const data = await response.json();
-            botSpeakText(data.recommendation);
+
+            // 2. 稍微留出一点思考动作展示时间，随后弹出覆盖气泡并逐字说话
+            setTimeout(() => {
+                speakInOverlayBubble(data.recommendation);
+            }, 450);
         } catch (err) {
-            botSpeakText("Hmm, my cloud connection blinked! You can click '🔍 Auto Web Search' above or submit a ticket directly to our IT engineers.");
+            speakInOverlayBubble("Hmm, my cloud connection blinked! You can click '🔍 Web Search' above or submit a ticket directly to our IT engineers.");
         }
     }
 
@@ -1183,7 +1369,8 @@ Fill in your issue category and description on the left, then click "✨ Ask IT 
 
         if (response.ok) {
             document.getElementById("ticketDesc").value = "";
-            botSpeakText(`Got it, ${name}! I've sent your ticket to our IT engineers. You can track their reply and any onsite visit schedule in the table below! 🚀`);
+            setRobotMode("speaking", `🚀 Ticket sent, ${name}! Track updates below.`);
+            setTimeout(() => setRobotMode("idle", "👋 Ready whenever you need another check!"), 4000);
             loadTickets();
         } else {
             alert("Failed to submit ticket.");
