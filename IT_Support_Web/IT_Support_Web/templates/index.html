@@ -86,14 +86,15 @@
         .toggle-pw:hover { color: #1e293b; }
         .auth-msg { font-size: 13px; margin-top: 12px; text-align: center; min-height: 18px; }
 
-        /* 管理员左侧边栏布局 */
-        .admin-shell { display: grid; grid-template-columns: 235px 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; align-items: start; }
-        @media (max-width: 900px) { .admin-shell { grid-template-columns: 1fr; } }
-        .admin-sidebar { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 8px; }
+        /* 通用左侧边栏布局（Admin 与 User 共用） */
+        .workspace-shell { display: grid; grid-template-columns: 235px 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; align-items: start; }
+        @media (max-width: 900px) { .workspace-shell { grid-template-columns: 1fr; } }
+        .side-nav { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 8px; }
         .sidebar-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; padding: 4px 12px 8px; }
-        .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: transparent; color: #475569; padding: 12px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: transparent; color: #475569; padding: 12px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
         .nav-item:hover { background: #f1f5f9; color: #1e293b; }
         .nav-item.active { background: #eff6ff; color: #2563eb; box-shadow: inset 3px 0 0 #2563eb; }
+        .nav-count { background: #dbeafe; color: #1d4ed8; font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 700; }
 
         /* 管理员数据统计看板 */
         .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
@@ -142,12 +143,7 @@
         .onsite-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 10px; }
         @media (max-width: 768px) { .onsite-grid { grid-template-columns: 1fr; } }
 
-        /* ==================== 普通用户主舞台：全宽提交表单 + 右上角迷你小机器人 ==================== */
-        .user-workspace {
-            max-width: 1320px;
-            margin: 0 auto;
-        }
-
+        /* ==================== 普通用户提交表单 + 右上角迷你小机器人 ==================== */
         .ticket-form-wrapper {
             position: relative;
         }
@@ -158,7 +154,7 @@
         label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #475569; }
         input, select, textarea { width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
         input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; }
-        textarea { resize: vertical; height: 95px; }
+        textarea { resize: vertical; height: 105px; }
         button { background: #2563eb; color: white; border: none; padding: 12px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
         button:hover { background: #1d4ed8; }
 
@@ -191,7 +187,7 @@
             border-bottom: 1.5px solid #e2e8f0;
             padding-bottom: 10px;
             margin-bottom: 12px;
-            padding-right: 115px; /* 给右上角迷你小机器人留出呼吸感 */
+            padding-right: 115px;
         }
         @media (max-width: 640px) {
             .bubble-top-bar { padding-right: 0; flex-wrap: wrap; gap: 8px; }
@@ -237,7 +233,6 @@
             .robot-corner-widget { display: none; }
         }
 
-        /* 机器人旁边的横向迷你状态小气泡 */
         .mini-thought-pill {
             background: #ffffff;
             border: 1.5px solid #bfdbfe;
@@ -265,7 +260,6 @@
             border-right: 1.5px solid #bfdbfe;
         }
 
-        /* 缩小版全身小机器人容器 */
         .mini-robot-scale {
             transform: scale(0.56);
             transform-origin: top center;
@@ -276,7 +270,6 @@
             align-items: center;
         }
 
-        /* 全身小机器人主体 */
         .full-robot {
             display: flex;
             flex-direction: column;
@@ -290,7 +283,6 @@
             50% { transform: translateY(-7px); }
         }
 
-        /* 1. 头部天线 */
         .rb-antenna-rod {
             width: 4px;
             height: 15px;
@@ -311,7 +303,6 @@
             transition: all 0.3s;
         }
 
-        /* 2. 显示器脑袋 */
         .rb-head {
             width: 100px;
             height: 70px;
@@ -369,14 +360,12 @@
             transition: all 0.25s;
         }
 
-        /* 3. 脖子 */
         .rb-neck {
             width: 22px;
             height: 6px;
             background: #93c5fd;
         }
 
-        /* 4. 躯干 + 左右手臂 */
         .rb-torso-row {
             display: flex;
             align-items: center;
@@ -437,7 +426,6 @@
         .rb-core-dot:nth-child(2) { background: #34d399; }
         .rb-core-dot:nth-child(3) { background: #fbbf24; }
 
-        /* 5. 双腿与脚丫 */
         .rb-legs {
             display: flex;
             gap: 18px;
@@ -541,7 +529,6 @@
         .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         @media (max-width: 500px) { .btn-row { grid-template-columns: 1fr; } }
 
-        .tickets-section { max-width: 1320px; margin: 24px auto 0; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
         th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
         th { background: #f8fafc; color: #475569; font-weight: 600; }
@@ -645,11 +632,11 @@
 </div>
 
 <!-- ==================== 管理员专属左侧边栏工作台 ==================== -->
-<div id="adminApp" class="admin-shell hidden">
-    <aside class="admin-sidebar">
+<div id="adminApp" class="workspace-shell hidden">
+    <aside class="side-nav">
         <div class="sidebar-title">Admin Navigation</div>
-        <button id="navTickets" class="nav-item active" onclick="switchAdminTab('tickets')">📋 Support Tickets</button>
-        <button id="navAccounts" class="nav-item" onclick="switchAdminTab('accounts')">👥 Accounts & Passwords</button>
+        <button id="navTickets" class="nav-item active" onclick="switchAdminTab('tickets')"><span>📋 Support Tickets</span></button>
+        <button id="navAccounts" class="nav-item" onclick="switchAdminTab('accounts')"><span>👥 Accounts & Passwords</span></button>
     </aside>
 
     <main>
@@ -747,7 +734,7 @@
 
             <div class="onsite-panel">
                 <strong style="font-size: 14px; color: #0369a1;">🚐 Onsite Repair / Technician Dispatch Schedule</strong>
-                <p style="font-size: 12.5px; color: #475569; margin-top: 2px;">Arrange an onsite technician visit if hardware replacement or physical desk inspection is needed.</p>
+                <p style="font-size: 12.5px; color: #475569; margin-top: 2px;">Arrange an onsite technician visit and desk/room location for the user.</p>
                 <div class="onsite-grid">
                     <div>
                         <label>Onsite Repair Required?</label>
@@ -759,7 +746,7 @@
                     </div>
                     <div>
                         <label>Scheduled Date & Time</label>
-                        <input type="text" id="detailOnsiteTime" placeholder="e.g., Dec 3, 2:00 PM - 3:00 PM">
+                        <input type="text" id="detailOnsiteTime" placeholder="e.g., Dec 5, 2:00 PM - 3:00 PM">
                     </div>
                     <div>
                         <label>Desk / Room Location</label>
@@ -815,11 +802,22 @@
     </main>
 </div>
 
-<!-- ==================== 普通用户主界面 ==================== -->
-<div id="userApp" class="hidden">
-    <div class="user-workspace">
-        <!-- 全宽提交表单卡片 + 右上角悬浮迷你全身小机器人 -->
-        <div class="ticket-form-wrapper">
+<!-- ==================== 普通用户左侧边栏双页面工作台 ==================== -->
+<div id="userApp" class="workspace-shell hidden">
+    <aside class="side-nav">
+        <div class="sidebar-title">User Navigation</div>
+        <button id="userNavReport" class="nav-item active" onclick="switchUserTab('report')">
+            <span>📝 Report & AI Help</span>
+        </button>
+        <button id="userNavMyTickets" class="nav-item" onclick="switchUserTab('mytickets')">
+            <span>📋 My Support Tickets</span>
+            <span id="myTicketCountBadge" class="nav-count">0</span>
+        </button>
+    </aside>
+
+    <main>
+        <!-- 用户第 1 页：提交工单 + 右上角迷你全身小机器人 -->
+        <div id="userReportView" class="ticket-form-wrapper">
             <!-- 迷你全身小机器人（覆盖在提交工单卡片右上角） -->
             <div class="robot-corner-widget">
                 <div id="robotMiniPill" class="mini-thought-pill">
@@ -868,12 +866,6 @@
                         <input type="text" id="userName" placeholder="Enter your full name">
                     </div>
                     <div>
-                        <label>Desk / Room Location (For Onsite Repair)</label>
-                        <input type="text" id="userLocation" placeholder="e.g., Floor 2, Desk 08">
-                    </div>
-                </div>
-                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
-                    <div>
                         <label>Department</label>
                         <select id="userDept">
                             <option value="IT">IT</option>
@@ -883,6 +875,8 @@
                             <option value="Student / Staff">Student / Staff</option>
                         </select>
                     </div>
+                </div>
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                     <div>
                         <label>Category</label>
                         <select id="ticketCat">
@@ -929,31 +923,38 @@
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="tickets-section card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h2 style="margin-bottom: 0; border: none;">📋 My Support Tickets (Private)</h2>
-            <button onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
+        <!-- 用户第 2 页：查看自己提交过的工单、工程师回复与上门维修安排 -->
+        <div id="userMyTicketsView" class="card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <div>
+                    <h2 style="margin-bottom: 4px; border: none;">📋 My Support Tickets (Private)</h2>
+                    <span style="font-size: 13px; color: #64748b;">Track your submitted tickets, engineer resolution steps, and scheduled onsite visits.</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button onclick="switchUserTab('report')" class="btn-ai" style="padding: 7px 14px; font-size: 13px;">+ New Ticket</button>
+                    <button onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
+                </div>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Dept / Cat</th>
+                            <th>Priority</th>
+                            <th>Description</th>
+                            <th>Onsite Repair Schedule</th>
+                            <th>Resolution Method / Reply</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTicketTableBody"></tbody>
+                </table>
+            </div>
         </div>
-        <div style="overflow-x: auto;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Dept / Cat</th>
-                        <th>Priority</th>
-                        <th>Description</th>
-                        <th>Onsite Repair Schedule</th>
-                        <th>Resolution Method / Reply</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody id="userTicketTableBody"></tbody>
-            </table>
-        </div>
-    </div>
+    </main>
 </div>
 
 <script>
@@ -1124,6 +1125,22 @@
         }
     }
 
+    function switchUserTab(tab) {
+        document.getElementById("userNavReport").classList.remove("active");
+        document.getElementById("userNavMyTickets").classList.remove("active");
+        document.getElementById("userReportView").classList.add("hidden");
+        document.getElementById("userMyTicketsView").classList.add("hidden");
+
+        if (tab === "report") {
+            document.getElementById("userNavReport").classList.add("active");
+            document.getElementById("userReportView").classList.remove("hidden");
+        } else if (tab === "mytickets") {
+            document.getElementById("userNavMyTickets").classList.add("active");
+            document.getElementById("userMyTicketsView").classList.remove("hidden");
+            loadTickets();
+        }
+    }
+
     function switchAdminTab(tab) {
         activeDetailTicketId = null;
         document.getElementById("navTickets").classList.remove("active");
@@ -1276,8 +1293,9 @@
         } else {
             document.getElementById("adminApp").classList.add("hidden");
             document.getElementById("userApp").classList.remove("hidden");
-            document.getElementById("headerSubtitle").textContent = "Get instant AI troubleshooting recommendations, or submit a ticket for IT engineer support.";
+            document.getElementById("headerSubtitle").textContent = "Get instant AI troubleshooting recommendations, or track your submitted tickets in the left menu.";
             closeSpeechOverlay();
+            switchUserTab("report");
             loadTickets();
         }
 
@@ -1334,7 +1352,6 @@
 
     async function submitTicket() {
         const name = document.getElementById("userName").value.trim();
-        const onsite_location = document.getElementById("userLocation").value.trim();
         const department = document.getElementById("userDept").value;
         const category = document.getElementById("ticketCat").value;
         const priority = document.getElementById("ticketPriority").value;
@@ -1348,14 +1365,17 @@
         const response = await fetch("/api/tickets", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, department, category, priority, description, onsite_location })
+            body: JSON.stringify({ name, department, category, priority, description })
         });
 
         if (response.ok) {
             document.getElementById("ticketDesc").value = "";
-            setRobotMode("speaking", `🚀 Ticket sent, ${name}! Track updates below.`);
-            setTimeout(() => setRobotMode("idle", "👋 Ready whenever you need help!"), 4000);
-            loadTickets();
+            setRobotMode("speaking", `🚀 Ticket sent, ${name}! Switching to My Tickets...`);
+            await loadTickets();
+            setTimeout(() => {
+                switchUserTab("mytickets");
+                setRobotMode("idle", "👋 Ready whenever you need help!");
+            }, 900);
         } else {
             alert("Failed to submit ticket.");
         }
@@ -1423,6 +1443,7 @@
             document.getElementById("statResolved").textContent = tickets.filter(t => t.status === "Resolved").length;
             renderAdminTickets();
         } else {
+            document.getElementById("myTicketCountBadge").textContent = tickets.length;
             const tbody = document.getElementById("userTicketTableBody");
             tbody.innerHTML = "";
             tickets.forEach(t => {
