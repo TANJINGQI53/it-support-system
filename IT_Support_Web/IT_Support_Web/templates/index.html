@@ -102,7 +102,9 @@
         }
 
         #authMenuView .auth-title,
-        #authMenuView .auth-subtitle {
+        #authMenuView .auth-subtitle,
+        #registerRoleSelectView .auth-title,
+        #registerRoleSelectView .auth-subtitle {
             text-align: center;
         }
 
@@ -142,6 +144,27 @@
             box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
         }
 
+        .role-choice-btn {
+            flex-direction: column;
+            gap: 4px;
+            padding: 18px 20px;
+        }
+
+        .role-choice-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .role-choice-desc {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #475569;
+        }
+
         .auth-back-link {
             display: inline-flex;
             align-items: center;
@@ -159,6 +182,17 @@
         .auth-back-link:hover {
             background: none;
             text-decoration: underline;
+        }
+
+        .selected-role-pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            background: rgba(37, 99, 235, 0.12);
+            color: #1d4ed8;
         }
 
         .borderless-auth-container input,
@@ -765,7 +799,7 @@
                 <span>🔑</span>
                 <span>Sign In</span>
             </button>
-            <button type="button" class="auth-action-btn" onclick="switchAuthTab('register')">
+            <button type="button" class="auth-action-btn" onclick="switchAuthTab('register-select')">
                 <span>📝</span>
                 <span>Create Account</span>
             </button>
@@ -796,19 +830,33 @@
         <button onclick="handleLogin()" style="width: 100%; margin-top: 6px; border-radius: 12px; padding: 13px;">Sign In to Portal</button>
     </div>
 
-    <!-- Create Account 表单（含 User 绑定邮箱 & Admin 授权码） -->
-    <div id="registerForm" class="hidden">
+    <!-- Create Account 第一步：先点击选择 User 还是 Admin -->
+    <div id="registerRoleSelectView" class="hidden">
         <button type="button" class="auth-back-link" onclick="switchAuthTab('menu')">← Back to Menu</button>
         <h2 class="auth-title">Create Account</h2>
-        <p class="auth-subtitle">Register a new user or administrator account.</p>
+        <p class="auth-subtitle">Select the type of account you want to create:</p>
 
-        <div class="form-group">
-            <label>Account Role</label>
-            <select id="regRole" onchange="toggleRegisterRoleFields()">
-                <option value="user" selected>User</option>
-                <option value="admin">Admin</option>
-            </select>
+        <div class="auth-action-list">
+            <button type="button" class="auth-action-btn role-choice-btn" onclick="startRegisterWithRole('user')">
+                <span class="role-choice-main">👤 User Account</span>
+                <span class="role-choice-desc">Submit support tickets &amp; get AI troubleshooting</span>
+            </button>
+            <button type="button" class="auth-action-btn role-choice-btn" onclick="startRegisterWithRole('admin')">
+                <span class="role-choice-main">🛡️ Admin Account</span>
+                <span class="role-choice-desc">Manage tickets, dispatch onsite repair &amp; accounts</span>
+            </button>
         </div>
+    </div>
+
+    <!-- Create Account 第二步：填写对应角色注册表单 -->
+    <div id="registerForm" class="hidden">
+        <button type="button" class="auth-back-link" onclick="switchAuthTab('register-select')">← Change Account Type</button>
+        <div><span id="regRoleBadge" class="selected-role-pill">USER ACCOUNT</span></div>
+        <h2 id="regFormTitle" class="auth-title">Create User Account</h2>
+        <p id="regFormSubtitle" class="auth-subtitle">Enter your details and link your email address.</p>
+
+        <input type="hidden" id="regRole" value="user">
+
         <div class="form-group">
             <label>Choose Username</label>
             <input type="text" id="regUser" placeholder="Minimum 3 characters">
@@ -1396,12 +1444,6 @@
         document.getElementById("aboutModalOverlay").classList.toggle("hidden", !show);
     }
 
-    function toggleRegisterRoleFields() {
-        const role = document.getElementById("regRole").value;
-        document.getElementById("regEmailGroup").classList.toggle("hidden", role !== "user");
-        document.getElementById("regAdminCodeGroup").classList.toggle("hidden", role !== "admin");
-    }
-
     function togglePassword(inputId, btn) {
         const input = document.getElementById(inputId);
         if (input.type === "password") {
@@ -1417,16 +1459,34 @@
         document.getElementById("authMsg").textContent = "";
         document.getElementById("authMenuView").classList.add("hidden");
         document.getElementById("loginForm").classList.add("hidden");
+        document.getElementById("registerRoleSelectView").classList.add("hidden");
         document.getElementById("registerForm").classList.add("hidden");
 
         if (tab === "login") {
             document.getElementById("loginForm").classList.remove("hidden");
+        } else if (tab === "register-select") {
+            document.getElementById("registerRoleSelectView").classList.remove("hidden");
         } else if (tab === "register") {
-            toggleRegisterRoleFields();
             document.getElementById("registerForm").classList.remove("hidden");
         } else {
             document.getElementById("authMenuView").classList.remove("hidden");
         }
+    }
+
+    function startRegisterWithRole(role) {
+        document.getElementById("regRole").value = role;
+        const isAdmin = role === "admin";
+
+        document.getElementById("regRoleBadge").textContent = isAdmin ? "ADMIN ACCOUNT" : "USER ACCOUNT";
+        document.getElementById("regFormTitle").textContent = isAdmin ? "Create Admin Account" : "Create User Account";
+        document.getElementById("regFormSubtitle").textContent = isAdmin
+            ? "Enter administrator credentials and authorization code."
+            : "Enter your details and link your email address.";
+
+        document.getElementById("regEmailGroup").classList.toggle("hidden", isAdmin);
+        document.getElementById("regAdminCodeGroup").classList.toggle("hidden", !isAdmin);
+
+        switchAuthTab("register");
     }
 
     function switchUserTab(tab) {
