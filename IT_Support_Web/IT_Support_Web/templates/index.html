@@ -114,7 +114,7 @@
             gap: 14px;
         }
 
-        /* 半透明磨砂玻璃选项按钮（居中、无箭头） */
+        /* 半透明磨砂玻璃选项按钮（主要操作） */
         .auth-action-btn {
             width: 100%;
             display: flex;
@@ -122,10 +122,10 @@
             justify-content: center;
             gap: 10px;
             padding: 16px 20px;
-            background: rgba(255, 255, 255, 0.44);
+            background: rgba(255, 255, 255, 0.48);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.8);
             border-radius: 14px;
             font-size: 15px;
             font-weight: 600;
@@ -138,10 +138,36 @@
 
         .auth-action-btn:hover {
             border-color: rgba(37, 99, 235, 0.7);
-            background: rgba(255, 255, 255, 0.76);
+            background: rgba(255, 255, 255, 0.78);
             color: #1d4ed8;
             transform: translateY(-2px);
             box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        /* 次要低调版 About 按钮（不抢主视觉） */
+        .auth-about-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 16px;
+            margin-top: 2px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(100, 116, 139, 0.24);
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: #475569;
+            cursor: pointer;
+            text-align: center;
+            box-shadow: none;
+            transition: all 0.2s ease;
+        }
+
+        .auth-about-btn:hover {
+            background: rgba(255, 255, 255, 0.38);
+            border-color: rgba(100, 116, 139, 0.42);
+            color: #1e293b;
         }
 
         .auth-back-link {
@@ -191,11 +217,11 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
         }
 
-        /* 深蓝色 About 弹窗 */
+        /* 柔和清透的 About 弹窗 */
         .about-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.52);
+            background: rgba(15, 23, 42, 0.35);
             backdrop-filter: blur(5px);
             z-index: 60;
             display: flex;
@@ -206,27 +232,30 @@
 
         .about-modal {
             width: 100%;
-            max-width: 480px;
-            background: linear-gradient(145deg, #0b1938 0%, #16377a 55%, #1d4ed8 100%);
-            color: #ffffff;
+            max-width: 460px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            color: #1e293b;
             border-radius: 20px;
-            padding: 36px 34px;
-            box-shadow: 0 25px 55px rgba(11, 25, 56, 0.45);
+            padding: 32px 30px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16);
             position: relative;
             animation: bubblePopIn 0.22s ease-out;
         }
 
         .about-close {
             position: absolute;
-            top: 20px;
-            right: 20px;
-            width: 34px;
-            height: 34px;
+            top: 18px;
+            right: 18px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            background: rgba(255, 255, 255, 0.12);
-            color: #ffffff;
-            font-size: 16px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 15px;
             padding: 0;
             cursor: pointer;
             display: flex;
@@ -235,16 +264,17 @@
         }
 
         .about-close:hover {
-            background: rgba(255, 255, 255, 0.25);
+            background: #e2e8f0;
+            color: #0f172a;
         }
 
-        .brand-badge { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; margin-bottom: 20px; width: fit-content; }
-        .about-modal h2 { font-size: 26px; line-height: 1.28; margin-bottom: 14px; color: #ffffff; border: none; padding: 0; }
-        .about-modal p { font-size: 14px; opacity: 0.88; line-height: 1.65; margin-bottom: 24px; }
-        .feature-list { list-style: none; display: flex; flex-direction: column; gap: 13px; font-size: 14px; margin-bottom: 24px; }
-        .feature-list li { display: flex; align-items: center; gap: 11px; opacity: 0.96; }
-        .feature-icon { background: rgba(255,255,255,0.2); width: 23px; height: 23px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
-        .banner-footer { font-size: 12px; opacity: 0.68; border-top: 1px solid rgba(255,255,255,0.16); padding-top: 16px; }
+        .brand-badge { display: inline-block; background: #eff6ff; border: 1px solid #dbeafe; color: #2563eb; padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; margin-bottom: 16px; width: fit-content; }
+        .about-modal h2 { font-size: 22px; line-height: 1.3; margin-bottom: 12px; color: #0f172a; border: none; padding: 0; }
+        .about-modal p { font-size: 14px; color: #475569; line-height: 1.65; margin-bottom: 20px; }
+        .feature-list { list-style: none; display: flex; flex-direction: column; gap: 11px; font-size: 13.5px; margin-bottom: 20px; color: #334155; }
+        .feature-list li { display: flex; align-items: center; gap: 10px; }
+        .feature-icon { background: #eff6ff; color: #2563eb; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+        .banner-footer { font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 14px; }
 
         .password-wrapper { position: relative; }
         .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 12px; font-weight: 600; color: #64748b; user-select: none; }
@@ -766,7 +796,7 @@
     </div>
 </div>
 
-<!-- 登录与注册页面（无外边框、半透明磨砂按钮 + About 弹窗） -->
+<!-- 登录与注册页面（无外边框、半透明磨砂按钮 + 低调 About 入口） -->
 <div id="authSection" class="borderless-auth-container">
     <!-- 主入口菜单 -->
     <div id="authMenuView">
@@ -782,9 +812,8 @@
                 <span>📝</span>
                 <span>Create Account</span>
             </button>
-            <button type="button" class="auth-action-btn" onclick="toggleAboutModal(true)">
-                <span>ℹ️</span>
-                <span>About</span>
+            <button type="button" class="auth-about-btn" onclick="toggleAboutModal(true)">
+                About
             </button>
         </div>
     </div>
@@ -864,7 +893,7 @@
     <div id="authMsg" class="auth-msg"></div>
 </div>
 
-<!-- 深蓝色 About 弹窗 -->
+<!-- 柔和清透的 About 弹窗 -->
 <div id="aboutModalOverlay" class="about-overlay hidden" onclick="if(event.target===this) toggleAboutModal(false)">
     <div class="about-modal">
         <button type="button" class="about-close" onclick="toggleAboutModal(false)" aria-label="Close">✕</button>
