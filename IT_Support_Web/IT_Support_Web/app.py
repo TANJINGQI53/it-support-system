@@ -1,12 +1,9 @@
 import json
 import os
 import re
-import smtplib
 import sqlite3
 import urllib.error
 import urllib.request
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, session
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -22,14 +19,9 @@ MAX_USERS = 100
 ADMIN_INVITE_CODE = "2727"
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
-RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
-RESEND_FROM = os.environ.get("RESEND_FROM", "IT Service Desk <onboarding@resend.dev>").strip()
-
-SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
-SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
-SMTP_USER = os.environ.get("SMTP_USER", "")
-SMTP_PASS = os.environ.get("SMTP_PASS", "")
-APP_URL = os.environ.get("APP_URL", "")
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+BREVO_SENDER = os.environ.get("BREVO_SENDER", "tanjingqi503@gmail.com").strip()
+APP_URL = os.environ.get("APP_URL", "").strip()
 
 
 def get_db():
@@ -142,62 +134,44 @@ def _build_registration_html(to_email, username, created_at, portal_url):
 
 
 def send_registration_email(to_email, username, created_at, portal_url):
-    api_key = os.environ.get("RESEND_API_KEY", "").strip() or RESEND_API_KEY
+    brevo_key = os.environ.get("BREVO_API_KEY", "").strip() or BREVO_API_KEY
+    brevo_sender = os.environ.get("BREVO_SENDER", "").strip() or BREVO_SENDER
+
+    if not brevo_key:
+        return False, "BREVO_API_KEY is missing in Render Environment."
+
     subject = "Welcome to AI-Powered IT Support Portal — Account Registration Details"
     html_body = _build_registration_html(to_email, username, created_at, portal_url)
 
-    if api_key:
-        try:
-            payload = json.dumps({
-                "from": RESEND_FROM,
-                "to": [to_email],
-                "subject": subject,
-                "html": html_body,
-            }).encode("utf-8")
+    try:
+        payload = json.dumps({
+            "sender": {"name": "IT Service Desk", "email": brevo_sender},
+            "to": [{"email": to_email, "name": username}],
+            "subject": subject,
+            "htmlContent": html_body,
+        }).encode("utf-8")
 
-            req = urllib.request.Request(
-                "https://api.resend.com/emails",
-                data=payload,
-                headers={
-                    "Authorization": f"Bearer {api_key}",
-                    "Content-Type": "application/json",
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IT-Support-Portal/1.0",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                print(f"[Resend OK] Sent to {to_email}, status={resp.status}")
-                return True, f"Confirmation email sent to {to_email}!"
-        except urllib.error.HTTPError as e:
-            err_detail = e.read().decode("utf-8", errors="ignore")
-            print(f"[Resend HTTP Error] {e.code}: {err_detail}")
-            return False, f"Email failed ({e.code}): {err_detail}"
-        except Exception as e:
-            print(f"[Resend Error] {e}")
-            return False, f"Email failed: {str(e)}"
-
-    if SMTP_USER and SMTP_PASS:
-        try:
-            msg = MIMEMultipart("alternative")
-            msg["Subject"] = subject
-            msg["From"] = f"IT Service Desk <{SMTP_USER}>"
-            msg["To"] = to_email
-            msg.attach(MIMEText(html_body, "html", "utf-8"))
-
-            if SMTP_PORT == 465:
-                with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=15) as server:
-                    server.login(SMTP_USER, SMTP_PASS)
-                    server.sendmail(SMTP_USER, [to_email], msg.as_string())
-            else:
-                with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as server:
-                    server.starttls()
-                    server.login(SMTP_USER, SMTP_PASS)
-                    server.sendmail(SMTP_USER, [to_email], msg.as_string())
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=payload,
+            headers={
+                "api-key": brevo_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IT-Support-Portal/1.0",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            print(f"[Brevo OK] Sent to {to_email}, status={resp.status}")
             return True, f"Confirmation email sent to {to_email}!"
-        except Exception as e:
-            return False, f"SMTP failed: {str(e)}"
-
-    return False, "RESEND_API_KEY not detected in server environment."
+    except urllib.error.HTTPError as e:
+        err_detail = e.read().decode("utf-8", errors="ignore")
+        print(f"[Brevo HTTP Error] {e.code}: {err_detail}")
+        return False, f"Email failed ({e.code}): {err_detail}"
+    except Exception as e:
+        print(f"[Brevo Error] {e}")
+        return False, f"Email failed: {str(e)}"
 
 
 def generate_ai_troubleshooting(category, description):
