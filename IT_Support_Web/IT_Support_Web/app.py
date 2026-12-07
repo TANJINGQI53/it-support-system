@@ -3,7 +3,7 @@ import os
 import re
 import smtplib
 import sqlite3
-import threading
+import urllib.error
 import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -22,7 +22,6 @@ MAX_USERS = 100
 ADMIN_INVITE_CODE = "2727"
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
-# 优先使用 Resend HTTPS 接口（不被 Render 封锁端口），也保留 SMTP 备用
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
 RESEND_FROM = os.environ.get("RESEND_FROM", "IT Service Desk <onboarding@resend.dev>").strip()
 
@@ -142,15 +141,12 @@ def _build_registration_html(to_email, username, created_at, portal_url):
     """
 
 
-def _send_email_worker(to_email, username, role, created_at, portal_url):
-    if not to_email:
-        return
-
+def send_registration_email(to_email, username, created_at, portal_url):
+    api_key = os.environ.get("RESEND_API_KEY", "").strip() or RESEND_API_KEY
     subject = "Welcome to AI-Powered IT Support Portal — Account Registration Details"
     html_body = _build_registration_html(to_email, username, created_at, portal_url)
 
-    # 方式 1：优先走 Resend HTTPS API（不被云服务器封端口）
-    if RESEND_API_KEY:
+    if api_key:
         try:
             payload = json.dumps({
                 "from": RESEND_FROM,
@@ -163,50 +159,45 @@ def _send_email_worker(to_email, username, role, created_at, portal_url):
                 "https://api.resend.com/emails",
                 data=payload,
                 headers={
-                    "Authorization": f"Bearer {RESEND_API_KEY}",
+                    "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IT-Support-Portal/1.0",
                 },
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=15) as resp:
                 print(f"[Resend OK] Sent to {to_email}, status={resp.status}")
-            return
+                return True, f"Confirmation email sent to {to_email}!"
+        except urllib.error.HTTPError as e:
+            err_detail = e.read().decode("utf-8", errors="ignore")
+            print(f"[Resend HTTP Error] {e.code}: {err_detail}")
+            return False, f"Email failed ({e.code}): {err_detail}"
         except Exception as e:
             print(f"[Resend Error] {e}")
+            return False, f"Email failed: {str(e)}"
 
-    # 方式 2：备用 SMTP
-    if not SMTP_USER or not SMTP_PASS:
-        print("[Mail Skipped] Neither RESEND_API_KEY nor SMTP_USER/SMTP_PASS is set.")
-        return
+    if SMTP_USER and SMTP_PASS:
+        try:
+            msg = MIMEMultipart("alternative")
+            msg["Subject"] = subject
+            msg["From"] = f"IT Service Desk <{SMTP_USER}>"
+            msg["To"] = to_email
+            msg.attach(MIMEText(html_body, "html", "utf-8"))
 
-    try:
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = subject
-        msg["From"] = f"IT Service Desk <{SMTP_USER}>"
-        msg["To"] = to_email
-        msg.attach(MIMEText(html_body, "html", "utf-8"))
+            if SMTP_PORT == 465:
+                with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=15) as server:
+                    server.login(SMTP_USER, SMTP_PASS)
+                    server.sendmail(SMTP_USER, [to_email], msg.as_string())
+            else:
+                with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as server:
+                    server.starttls()
+                    server.login(SMTP_USER, SMTP_PASS)
+                    server.sendmail(SMTP_USER, [to_email], msg.as_string())
+            return True, f"Confirmation email sent to {to_email}!"
+        except Exception as e:
+            return False, f"SMTP failed: {str(e)}"
 
-        if SMTP_PORT == 465:
-            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=15) as server:
-                server.login(SMTP_USER, SMTP_PASS)
-                server.sendmail(SMTP_USER, [to_email], msg.as_string())
-        else:
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as server:
-                server.starttls()
-                server.login(SMTP_USER, SMTP_PASS)
-                server.sendmail(SMTP_USER, [to_email], msg.as_string())
-        print(f"[SMTP OK] Sent to {to_email}")
-    except Exception as e:
-        print(f"[SMTP Error] {e}")
-
-
-def send_registration_email_async(to_email, username, role, created_at, portal_url):
-    thread = threading.Thread(
-        target=_send_email_worker,
-        args=(to_email, username, role, created_at, portal_url),
-        daemon=True,
-    )
-    thread.start()
+    return False, "RESEND_API_KEY not detected in server environment."
 
 
 def generate_ai_troubleshooting(category, description):
@@ -319,8 +310,8 @@ def register():
 
     if role == "user" and email:
         portal_url = APP_URL or request.host_url.rstrip("/")
-        send_registration_email_async(email, username, role, created_at, portal_url)
-        msg = f"User account registered! Confirmation email sent to {email}."
+        sent_ok, mail_info = send_registration_email(email, username, created_at, portal_url)
+        msg = f"Account registered! {mail_info}"
     else:
         msg = "Admin account registered successfully! Please sign in."
 
