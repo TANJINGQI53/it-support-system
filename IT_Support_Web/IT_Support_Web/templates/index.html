@@ -144,27 +144,6 @@
             box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
         }
 
-        .role-choice-btn {
-            flex-direction: column;
-            gap: 4px;
-            padding: 18px 20px;
-        }
-
-        .role-choice-main {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-size: 16px;
-            font-weight: 700;
-        }
-
-        .role-choice-desc {
-            font-size: 12.5px;
-            font-weight: 500;
-            color: #475569;
-        }
-
         .auth-back-link {
             display: inline-flex;
             align-items: center;
@@ -837,13 +816,13 @@
         <p class="auth-subtitle">Select the type of account you want to create:</p>
 
         <div class="auth-action-list">
-            <button type="button" class="auth-action-btn role-choice-btn" onclick="startRegisterWithRole('user')">
-                <span class="role-choice-main">👤 User Account</span>
-                <span class="role-choice-desc">Submit support tickets &amp; get AI troubleshooting</span>
+            <button type="button" class="auth-action-btn" onclick="startRegisterWithRole('user')">
+                <span>👤</span>
+                <span>User Account</span>
             </button>
-            <button type="button" class="auth-action-btn role-choice-btn" onclick="startRegisterWithRole('admin')">
-                <span class="role-choice-main">🛡️ Admin Account</span>
-                <span class="role-choice-desc">Manage tickets, dispatch onsite repair &amp; accounts</span>
+            <button type="button" class="auth-action-btn" onclick="startRegisterWithRole('admin')">
+                <span>🛡️</span>
+                <span>Admin Account</span>
             </button>
         </div>
     </div>
