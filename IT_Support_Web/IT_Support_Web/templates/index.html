@@ -217,19 +217,27 @@
             margin-top: 12px;
         }
 
-        /* ==================== 偏右下角悬浮的迷你全身小机器人 ==================== */
+        /* ==================== 全方位可拖拽迷你全身小机器人 ==================== */
         .robot-corner-widget {
             position: fixed;
-            bottom: 16px;
+            bottom: 18px;
             right: 22px;
-            z-index: 40;
+            z-index: 50;
             display: flex;
             align-items: center;
             gap: 10px;
-            pointer-events: none;
+            cursor: grab;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
         }
-        @media (max-width: 640px) {
-            .robot-corner-widget { display: none; }
+        .robot-corner-widget:active,
+        .robot-corner-widget.dragging {
+            cursor: grabbing;
+        }
+        /* 拖到屏幕左半边时，气泡自动翻转到机器人右侧 */
+        .robot-corner-widget.flip-right {
+            flex-direction: row-reverse;
         }
 
         .mini-thought-pill {
@@ -242,9 +250,9 @@
             font-weight: 600;
             box-shadow: 0 6px 18px rgba(37, 99, 235, 0.14);
             position: relative;
-            max-width: 240px;
+            max-width: 235px;
             line-height: 1.35;
-            transition: all 0.25s;
+            transition: background 0.25s, border-color 0.25s;
         }
         .mini-thought-pill::after {
             content: "";
@@ -258,6 +266,14 @@
             border-top: 1.5px solid #bfdbfe;
             border-right: 1.5px solid #bfdbfe;
         }
+        .robot-corner-widget.flip-right .mini-thought-pill::after {
+            right: auto;
+            left: -5px;
+            border-top: none;
+            border-right: none;
+            border-bottom: 1.5px solid #bfdbfe;
+            border-left: 1.5px solid #bfdbfe;
+        }
 
         .mini-robot-scale {
             transform: scale(0.58);
@@ -268,6 +284,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: flex-end;
+            flex-shrink: 0;
         }
 
         .full-robot {
@@ -275,7 +292,12 @@
             flex-direction: column;
             align-items: center;
             animation: robotHover 3.2s ease-in-out infinite;
-            user-select: none;
+            transition: transform 0.15s ease;
+        }
+        /* 被抓起拖拽时进入小幅度晃动悬空态 */
+        .robot-corner-widget.dragging .full-robot {
+            animation: none;
+            transform: translateY(-6px) rotate(-6deg) scale(1.06);
         }
 
         @keyframes robotHover {
@@ -916,10 +938,10 @@
         </div>
     </main>
 
-    <!-- 偏右下角悬浮的迷你全身小机器人 -->
-    <div class="robot-corner-widget">
+    <!-- 全方位自由拖拽的迷你全身小机器人 -->
+    <div id="draggableRobot" class="robot-corner-widget" title="Drag me anywhere on screen!">
         <div id="robotMiniPill" class="mini-thought-pill">
-            👋 Need help? Click <strong>Get AI Recommendation</strong>!
+            👋 Drag me anywhere, or click <strong>Get AI Recommendation</strong>!
         </div>
         <div class="mini-robot-scale">
             <div id="fullRobot" class="full-robot">
@@ -963,6 +985,74 @@
     let cachedTickets = [];
     let activeDetailTicketId = null;
     let typewriterTimer = null;
+
+    /* ==================== 小机器人 360° 全方位自由拖拽逻辑 ==================== */
+    (function initDraggableRobot() {
+        const widget = document.getElementById("draggableRobot");
+        let isDragging = false;
+        let startX = 0, startY = 0;
+        let origLeft = 0, origTop = 0;
+
+        function onPointerDown(e) {
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const rect = widget.getBoundingClientRect();
+
+            isDragging = true;
+            widget.classList.add("dragging");
+
+            // 切换到 left / top 定位以便全屏任意移动
+            widget.style.right = "auto";
+            widget.style.bottom = "auto";
+            widget.style.left = rect.left + "px";
+            widget.style.top = rect.top + "px";
+
+            startX = clientX;
+            startY = clientY;
+            origLeft = rect.left;
+            origTop = rect.top;
+        }
+
+        function onPointerMove(e) {
+            if (!isDragging) return;
+            if (e.cancelable) e.preventDefault();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            const dx = clientX - startX;
+            const dy = clientY - startY;
+
+            const maxLeft = window.innerWidth - widget.offsetWidth - 6;
+            const maxTop = window.innerHeight - widget.offsetHeight - 6;
+
+            const newLeft = Math.max(6, Math.min(origLeft + dx, maxLeft));
+            const newTop = Math.max(6, Math.min(origTop + dy, maxTop));
+
+            widget.style.left = newLeft + "px";
+            widget.style.top = newTop + "px";
+
+            // 当机器人移动到屏幕左侧区域时，提示气泡自动翻转到机器人右侧，防止被遮挡
+            if (newLeft < 180) {
+                widget.classList.add("flip-right");
+            } else {
+                widget.classList.remove("flip-right");
+            }
+        }
+
+        function onPointerUp() {
+            if (!isDragging) return;
+            isDragging = false;
+            widget.classList.remove("dragging");
+        }
+
+        widget.addEventListener("mousedown", onPointerDown);
+        window.addEventListener("mousemove", onPointerMove);
+        window.addEventListener("mouseup", onPointerUp);
+
+        widget.addEventListener("touchstart", onPointerDown, { passive: false });
+        window.addEventListener("touchmove", onPointerMove, { passive: false });
+        window.addEventListener("touchend", onPointerUp);
+    })();
 
     /* ==================== 淡色小流星背景动画 ==================== */
     const meteorCanvas = document.getElementById("meteorCanvas");
@@ -1068,7 +1158,7 @@
             typewriterTimer = null;
         }
         document.getElementById("aiSpeechOverlay").classList.add("hidden");
-        setRobotMode("idle", "👋 Ready whenever you need help!");
+        setRobotMode("idle", "👋 Drag me anywhere, or ask for AI help!");
     }
 
     function closeAndSubmitTicket() {
@@ -1374,7 +1464,7 @@
             await loadTickets();
             setTimeout(() => {
                 switchUserTab("mytickets");
-                setRobotMode("idle", "👋 Ready whenever you need help!");
+                setRobotMode("idle", "👋 Drag me anywhere, or ask for AI help!");
             }, 900);
         } else {
             alert("Failed to submit ticket.");
