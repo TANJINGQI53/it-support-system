@@ -17,9 +17,9 @@ DB_PATH = os.path.join(BASE_DIR, "support_system.db")
 
 MAX_ADMINS = 5
 MAX_USERS = 100
+ADMIN_INVITE_CODE = "2727"
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
-# 邮件服务器环境变量配置（默认兼容 Gmail SSL 465，也可在 Render 改为 QQ/163/Outlook）
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
 SMTP_USER = os.environ.get("SMTP_USER", "")
@@ -89,7 +89,7 @@ def init_db():
             "INSERT INTO users (username, email, password_hash, plain_password, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
                 "admin",
-                "admin@itsupport.local",
+                "",
                 generate_password_hash("admin123"),
                 "admin123",
                 "admin",
@@ -105,8 +105,7 @@ init_db()
 
 
 def _send_email_worker(to_email, username, role, created_at, portal_url):
-    if not SMTP_USER or not SMTP_PASS:
-        print("[Mail Skipped] SMTP_USER or SMTP_PASS is not configured in environment variables.")
+    if not to_email or not SMTP_USER or not SMTP_PASS:
         return
 
     try:
@@ -124,7 +123,6 @@ def _send_email_worker(to_email, username, role, created_at, portal_url):
             f"- Role: {role.upper()}\n"
             f"- Registered At: {created_at}\n"
             f"- Portal URL: {portal_url}\n\n"
-            f"You can now sign in to get instant AI troubleshooting recommendations or submit support tickets.\n\n"
             f"Best regards,\nIT Service Desk Team"
         )
 
@@ -136,7 +134,7 @@ def _send_email_worker(to_email, username, role, created_at, portal_url):
             </div>
             <div style="padding: 24px 26px; color: #1e293b; line-height: 1.6; font-size: 14px;">
                 <p>Hello <strong>{username}</strong>,</p>
-                <p>Your account has been successfully registered and linked to this email address. Here are your registration details:</p>
+                <p>Your user account has been successfully registered and linked to this email address:</p>
                 <table style="width: 100%; border-collapse: collapse; margin: 16px 0; background: #f8fafc; border-radius: 8px;">
                     <tr>
                         <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 140px;">Username</td>
@@ -147,10 +145,6 @@ def _send_email_worker(to_email, username, role, created_at, portal_url):
                         <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{to_email}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b;">Account Role</td>
-                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{role.upper()}</td>
-                    </tr>
-                    <tr>
                         <td style="padding: 10px 14px; color: #64748b;">Registered At</td>
                         <td style="padding: 10px 14px; font-weight: 600;">{created_at}</td>
                     </tr>
@@ -158,9 +152,6 @@ def _send_email_worker(to_email, username, role, created_at, portal_url):
                 <div style="text-align: center; margin: 22px 0 10px;">
                     <a href="{portal_url}" style="background: #2563eb; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-weight: 600; display: inline-block;">Sign In to IT Support Portal</a>
                 </div>
-            </div>
-            <div style="background: #f1f5f9; padding: 12px 26px; font-size: 12px; color: #64748b; text-align: center;">
-                Automated message from AI-Powered IT Support Ticketing System
             </div>
         </div>
         """
@@ -177,8 +168,6 @@ def _send_email_worker(to_email, username, role, created_at, portal_url):
                 server.starttls()
                 server.login(SMTP_USER, SMTP_PASS)
                 server.sendmail(SMTP_USER, [to_email], msg.as_string())
-
-        print(f"[Mail Sent] Registration email sent to {to_email}")
     except Exception as e:
         print(f"[Mail Error] Failed to send email to {to_email}: {e}")
 
@@ -253,15 +242,23 @@ def register():
     email = (data.get("email") or "").strip().lower()
     password = (data.get("password") or "").strip()
     role = (data.get("role") or "user").strip().lower()
+    admin_code = (data.get("admin_code") or "").strip()
 
     if role not in ("user", "admin"):
         role = "user"
     if len(username) < 3:
         return jsonify({"error": "Username must be at least 3 characters."}), 400
-    if not email or not EMAIL_REGEX.match(email):
-        return jsonify({"error": "Please enter a valid email address (e.g., name@example.com)."}), 400
     if len(password) < 4:
         return jsonify({"error": "Password must be at least 4 characters."}), 400
+
+    # 区分 Admin 与 User 的校验规则
+    if role == "admin":
+        if admin_code != ADMIN_INVITE_CODE:
+            return jsonify({"error": "Invalid Admin Authorization Password."}), 403
+        email = ""  # Admin 不需要邮箱
+    else:
+        if not email or not EMAIL_REGEX.match(email):
+            return jsonify({"error": "Please enter a valid email address (e.g., name@example.com)."}), 400
 
     conn = get_db()
     c = conn.cursor()
@@ -271,10 +268,13 @@ def register():
         conn.close()
         return jsonify({"error": "Username already exists. Please choose another."}), 400
 
-    existing_email = c.execute("SELECT id FROM users WHERE LOWER(email) = LOWER(?)", (email,)).fetchone()
-    if existing_email:
-        conn.close()
-        return jsonify({"error": "This email is already linked to another account."}), 400
+    if role == "user":
+        existing_email = c.execute(
+            "SELECT id FROM users WHERE email != '' AND LOWER(email) = LOWER(?)", (email,)
+        ).fetchone()
+        if existing_email:
+            conn.close()
+            return jsonify({"error": "This email is already linked to another account."}), 400
 
     count = c.execute("SELECT COUNT(*) FROM users WHERE role = ?", (role,)).fetchone()[0]
     limit = MAX_ADMINS if role == "admin" else MAX_USERS
@@ -290,13 +290,12 @@ def register():
     conn.commit()
     conn.close()
 
-    portal_url = APP_URL or request.host_url.rstrip("/")
-    send_registration_email_async(email, username, role, created_at, portal_url)
-
-    if SMTP_USER and SMTP_PASS:
-        msg = f"Account registered! Confirmation email sent to {email}."
+    if role == "user" and email:
+        portal_url = APP_URL or request.host_url.rstrip("/")
+        send_registration_email_async(email, username, role, created_at, portal_url)
+        msg = f"User account registered & linked to {email}! Please sign in."
     else:
-        msg = f"Account registered & linked to {email}! (Configure SMTP_USER/SMTP_PASS on Render to deliver emails)"
+        msg = "Admin account registered successfully! Please sign in."
 
     return jsonify({"message": msg})
 
