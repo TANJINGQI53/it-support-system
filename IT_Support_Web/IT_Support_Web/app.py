@@ -17,7 +17,7 @@ app.secret_key = os.environ.get("SECRET_KEY", "it-support-super-secret-key-2026"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "support_system.db")
 
-MAX_ADMINS = 5
+MAX_ADMINS = 3
 MAX_USERS = 100
 ADMIN_INVITE_CODE = "2727"
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
