@@ -76,8 +76,8 @@
         .feature-icon { background: rgba(255,255,255,0.2); width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
         .banner-footer { font-size: 12px; opacity: 0.65; margin-top: 32px; }
 
-        .auth-panel { padding: 44px 38px; display: flex; flex-direction: column; justify-content: center; }
-        .auth-tabs { display: flex; background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 24px; }
+        .auth-panel { padding: 38px 38px; display: flex; flex-direction: column; justify-content: center; }
+        .auth-tabs { display: flex; background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 20px; }
         .auth-tab { flex: 1; text-align: center; padding: 9px; font-size: 14px; font-weight: 600; cursor: pointer; color: #64748b; border-radius: 8px; transition: all 0.2s; }
         .auth-tab.active { background: white; color: #1e3a8a; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
 
@@ -150,7 +150,7 @@
 
         .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
         .card h2 { font-size: 18px; color: #0f172a; margin-bottom: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
-        .form-group { margin-bottom: 16px; }
+        .form-group { margin-bottom: 14px; }
         label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #475569; }
         input, select, textarea { width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
         input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; }
@@ -235,7 +235,6 @@
         .robot-corner-widget.dragging {
             cursor: grabbing;
         }
-        /* 拖到屏幕左半边时，气泡自动翻转到机器人右侧 */
         .robot-corner-widget.flip-right {
             flex-direction: row-reverse;
         }
@@ -294,7 +293,6 @@
             animation: robotHover 3.2s ease-in-out infinite;
             transition: transform 0.15s ease;
         }
-        /* 被抓起拖拽时进入小幅度晃动悬空态 */
         .robot-corner-widget.dragging .full-robot {
             animation: none;
             transform: translateY(-6px) rotate(-6deg) scale(1.06);
@@ -640,13 +638,17 @@
                 <input type="text" id="regUser" placeholder="Minimum 3 characters">
             </div>
             <div class="form-group">
+                <label>Link Email Address *</label>
+                <input type="email" id="regEmail" placeholder="e.g., yourname@example.com">
+            </div>
+            <div class="form-group">
                 <label>Choose Password</label>
                 <div class="password-wrapper">
                     <input type="password" id="regPass" placeholder="Minimum 4 characters" onkeypress="if(event.key==='Enter') handleRegister()">
                     <span class="toggle-pw" onclick="togglePassword('regPass', this)">Show</span>
                 </div>
             </div>
-            <button onclick="handleRegister()" style="width: 100%; margin-top: 6px; background: #10b981;">Register Account</button>
+            <button onclick="handleRegister()" style="width: 100%; margin-top: 6px; background: #10b981;">Register & Link Email</button>
         </div>
 
         <div id="authMsg" class="auth-msg"></div>
@@ -801,7 +803,7 @@
         <div id="adminAccountsView" class="card hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <div>
-                    <h2 style="margin-bottom: 4px; border: none;">👥 Registered Accounts & Passwords</h2>
+                    <h2 style="margin-bottom: 4px; border: none;">👥 Registered Accounts & Linked Emails</h2>
                     <span id="accountCountBadge" style="font-size: 13px; color: #64748b; font-weight: 600;">Admins: 0 | Users: 0</span>
                 </div>
                 <button onclick="loadAccounts()" class="btn-secondary">🔄 Refresh</button>
@@ -813,6 +815,7 @@
                             <th>ID</th>
                             <th>Role</th>
                             <th>Username</th>
+                            <th>Linked Email</th>
                             <th>Password</th>
                             <th>Actions</th>
                         </tr>
@@ -1001,7 +1004,6 @@
             isDragging = true;
             widget.classList.add("dragging");
 
-            // 切换到 left / top 定位以便全屏任意移动
             widget.style.right = "auto";
             widget.style.bottom = "auto";
             widget.style.left = rect.left + "px";
@@ -1031,7 +1033,6 @@
             widget.style.left = newLeft + "px";
             widget.style.top = newTop + "px";
 
-            // 当机器人移动到屏幕左侧区域时，提示气泡自动翻转到机器人右侧，防止被遮挡
             if (newLeft < 180) {
                 widget.classList.add("flip-right");
             } else {
@@ -1312,13 +1313,14 @@
     async function handleRegister() {
         const role = document.getElementById("regRole").value;
         const username = document.getElementById("regUser").value.trim();
+        const email = document.getElementById("regEmail").value.trim();
         const password = document.getElementById("regPass").value.trim();
         const msgEl = document.getElementById("authMsg");
 
         const res = await fetch("/api/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password, role })
+            body: JSON.stringify({ username, email, password, role })
         });
         const data = await res.json();
 
@@ -1326,8 +1328,9 @@
             msgEl.style.color = "#16a34a";
             msgEl.textContent = data.message;
             document.getElementById("regUser").value = "";
+            document.getElementById("regEmail").value = "";
             document.getElementById("regPass").value = "";
-            setTimeout(() => switchAuthTab("login"), 1000);
+            setTimeout(() => switchAuthTab("login"), 1200);
         } else {
             msgEl.style.color = "#dc2626";
             msgEl.textContent = data.error;
@@ -1601,10 +1604,15 @@
                 ? `<span style="color: #94a3b8; font-size: 12px;">Current Session</span>`
                 : `<button class="btn-danger" onclick="deleteUserAccount(${u.id}, '${u.username}')">Delete</button>`;
 
+            const emailCell = u.email
+                ? `<a href="mailto:${u.email}" style="color: #2563eb; text-decoration: none; font-weight: 500;">${u.email}</a>`
+                : `<span style="color: #94a3b8; font-size: 12px;">Not linked</span>`;
+
             tr.innerHTML = `
                 <td>#${u.id}</td>
                 <td>${roleBadge}</td>
                 <td><strong>${u.username}</strong></td>
+                <td>${emailCell}</td>
                 <td>
                     <span id="pw_${u.id}" data-shown="0" style="font-family: monospace; margin-right: 8px;">••••••••</span>
                     <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="toggleTablePassword('pw_${u.id}', this, '${safePw}')">Show</button>
