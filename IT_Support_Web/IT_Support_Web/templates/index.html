@@ -796,7 +796,7 @@
         <button onclick="handleLogin()" style="width: 100%; margin-top: 6px; border-radius: 12px; padding: 13px;">Sign In to Portal</button>
     </div>
 
-    <!-- Create Account 表单 -->
+    <!-- Create Account 表单（含 User 绑定邮箱 & Admin 授权码） -->
     <div id="registerForm" class="hidden">
         <button type="button" class="auth-back-link" onclick="switchAuthTab('menu')">← Back to Menu</button>
         <h2 class="auth-title">Create Account</h2>
@@ -804,7 +804,7 @@
 
         <div class="form-group">
             <label>Account Role</label>
-            <select id="regRole">
+            <select id="regRole" onchange="toggleRegisterRoleFields()">
                 <option value="user" selected>User</option>
                 <option value="admin">Admin</option>
             </select>
@@ -812,6 +812,17 @@
         <div class="form-group">
             <label>Choose Username</label>
             <input type="text" id="regUser" placeholder="Minimum 3 characters">
+        </div>
+        <div class="form-group" id="regEmailGroup">
+            <label>Link Email Address</label>
+            <input type="email" id="regEmail" placeholder="name@example.com">
+        </div>
+        <div class="form-group hidden" id="regAdminCodeGroup">
+            <label>Admin Authorization Code</label>
+            <div class="password-wrapper">
+                <input type="password" id="regAdminCode" placeholder="Enter admin authorization code">
+                <span class="toggle-pw" onclick="togglePassword('regAdminCode', this)">Show</span>
+            </div>
         </div>
         <div class="form-group">
             <label>Choose Password</label>
@@ -1002,6 +1013,7 @@
                             <th>ID</th>
                             <th>Role</th>
                             <th>Username</th>
+                            <th>Linked Email</th>
                             <th>Password</th>
                             <th>Actions</th>
                         </tr>
@@ -1241,7 +1253,7 @@
         window.addEventListener("touchend", onPointerUp);
     })();
 
-    /* ==================== 科技感动态粒子连线背景（替代流星雨） ==================== */
+    /* ==================== 科技感动态粒子连线背景 ==================== */
     const techBgLayer = document.getElementById("techBgLayer");
     const techCanvas = document.getElementById("techCanvas");
     const tCtx = techCanvas.getContext("2d");
@@ -1384,6 +1396,12 @@
         document.getElementById("aboutModalOverlay").classList.toggle("hidden", !show);
     }
 
+    function toggleRegisterRoleFields() {
+        const role = document.getElementById("regRole").value;
+        document.getElementById("regEmailGroup").classList.toggle("hidden", role !== "user");
+        document.getElementById("regAdminCodeGroup").classList.toggle("hidden", role !== "admin");
+    }
+
     function togglePassword(inputId, btn) {
         const input = document.getElementById(inputId);
         if (input.type === "password") {
@@ -1404,6 +1422,7 @@
         if (tab === "login") {
             document.getElementById("loginForm").classList.remove("hidden");
         } else if (tab === "register") {
+            toggleRegisterRoleFields();
             document.getElementById("registerForm").classList.remove("hidden");
         } else {
             document.getElementById("authMenuView").classList.remove("hidden");
@@ -1507,13 +1526,15 @@
     async function handleRegister() {
         const role = document.getElementById("regRole").value;
         const username = document.getElementById("regUser").value.trim();
+        const email = document.getElementById("regEmail").value.trim();
+        const admin_code = document.getElementById("regAdminCode").value.trim();
         const password = document.getElementById("regPass").value.trim();
         const msgEl = document.getElementById("authMsg");
 
         const res = await fetch("/api/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password, role })
+            body: JSON.stringify({ username, email, password, role, admin_code })
         });
         const data = await res.json();
 
@@ -1521,8 +1542,10 @@
             msgEl.style.color = "#16a34a";
             msgEl.textContent = data.message;
             document.getElementById("regUser").value = "";
+            document.getElementById("regEmail").value = "";
+            document.getElementById("regAdminCode").value = "";
             document.getElementById("regPass").value = "";
-            setTimeout(() => switchAuthTab("login"), 1000);
+            setTimeout(() => switchAuthTab("login"), 1200);
         } else {
             msgEl.style.color = "#dc2626";
             msgEl.textContent = data.error;
@@ -1801,6 +1824,7 @@
                 <td>#${u.id}</td>
                 <td>${roleBadge}</td>
                 <td><strong>${u.username}</strong></td>
+                <td>${u.email || "-"}</td>
                 <td>
                     <span id="pw_${u.id}" data-shown="0" style="font-family: monospace; margin-right: 8px;">••••••••</span>
                     <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="toggleTablePassword('pw_${u.id}', this, '${safePw}')">Show</button>
