@@ -14,7 +14,6 @@
             transition: background 0.5s ease;
         }
 
-        /* 登录界面专属：全屏垂直水平居中 + 柔和流动渐变背景 */
         body.auth-bg {
             display: flex;
             align-items: center;
@@ -31,7 +30,6 @@
             100% { background-position: 0% 50%; }
         }
 
-        /* 淡色小流星背景画布 */
         #meteorCanvas {
             position: fixed;
             inset: 0;
@@ -48,7 +46,6 @@
         .btn-logout { background: #ef4444; padding: 6px 12px; font-size: 13px; }
         .btn-logout:hover { background: #dc2626; }
 
-        /* 居中悬浮登录卡片 */
         .split-auth-container {
             position: relative;
             z-index: 1;
@@ -78,7 +75,6 @@
 
         .auth-panel { padding: 38px 38px; display: flex; flex-direction: column; justify-content: center; }
 
-        /* 步骤选择大卡片按钮 */
         .choice-card-btn {
             width: 100%;
             text-align: left;
@@ -127,7 +123,6 @@
         .toggle-pw:hover { color: #1e293b; }
         .auth-msg { font-size: 13px; margin-top: 12px; text-align: center; min-height: 18px; }
 
-        /* 通用左侧边栏布局（Admin 与 User 共用） */
         .workspace-shell { display: grid; grid-template-columns: 235px 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; align-items: start; }
         @media (max-width: 900px) { .workspace-shell { grid-template-columns: 1fr; } }
         .side-nav { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 8px; }
@@ -137,7 +132,6 @@
         .nav-item.active { background: #eff6ff; color: #2563eb; box-shadow: inset 3px 0 0 #2563eb; }
         .nav-count { background: #dbeafe; color: #1d4ed8; font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 700; }
 
-        /* 管理员数据统计看板 */
         .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
         @media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
         .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
@@ -148,12 +142,10 @@
         .stat-urgent .stat-num { color: #dc2626; }
         .stat-resolved .stat-num { color: #16a34a; }
 
-        /* 筛选栏 */
         .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
         .filter-bar input { flex: 1; min-width: 200px; }
         .filter-bar select { width: auto; min-width: 150px; }
 
-        /* 可点击的 Requester 链接样式 */
         .requester-link {
             display: inline-flex;
             align-items: center;
@@ -173,7 +165,6 @@
             transform: translateX(2px);
         }
 
-        /* 二级详情页面样式 */
         .detail-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; }
         .detail-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 18px; }
         @media (max-width: 768px) { .detail-meta-grid { grid-template-columns: 1fr; } }
@@ -184,7 +175,6 @@
         .onsite-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 10px; }
         @media (max-width: 768px) { .onsite-grid { grid-template-columns: 1fr; } }
 
-        /* ==================== 普通用户提交表单 ==================== */
         .ticket-form-wrapper {
             position: relative;
         }
@@ -199,7 +189,6 @@
         button { background: #2563eb; color: white; border: none; padding: 12px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
         button:hover { background: #1d4ed8; }
 
-        /* 覆盖在提交工单卡片上的 AI 说话大弹出气泡 */
         .speech-overlay-bubble {
             position: absolute;
             inset: 0;
@@ -258,7 +247,6 @@
             margin-top: 12px;
         }
 
-        /* ==================== 全方位可拖拽迷你全身小机器人 ==================== */
         .robot-corner-widget {
             position: fixed;
             bottom: 18px;
@@ -517,7 +505,6 @@
             margin-top: 8px;
         }
 
-        /* 机器人状态：思考中 (thinking) */
         .full-robot.thinking .rb-antenna-ball {
             background: #f59e0b;
             box-shadow: 0 0 15px #f59e0b;
@@ -555,7 +542,6 @@
             to { transform: rotate(-45deg); }
         }
 
-        /* 机器人状态：说话解答中 (speaking) */
         .full-robot.speaking .rb-antenna-ball {
             background: #10b981;
             box-shadow: 0 0 14px #10b981;
@@ -615,7 +601,6 @@
 </head>
 <body class="auth-bg">
 
-<!-- 登录界面淡色小流星画布 -->
 <canvas id="meteorCanvas"></canvas>
 
 <div id="topHeader" class="header hidden">
@@ -629,7 +614,7 @@
     </div>
 </div>
 
-<!-- ==================== 登录与分步注册页面 ==================== -->
+<!-- Sign In & Create Account Portal -->
 <div id="authSection" class="split-auth-container">
     <div class="auth-banner">
         <div>
@@ -646,14 +631,14 @@
     </div>
 
     <div class="auth-panel">
-        <!-- 第 1 步：先选择登录还是注册 -->
+        <!-- Step 1: Choose Sign In or Create Account -->
         <div id="stepModeSelect">
             <h3 style="font-size: 20px; color: #0f172a; margin-bottom: 6px;">Welcome to IT Service Desk</h3>
             <p style="font-size: 13.5px; color: #64748b; margin-bottom: 22px;">Please choose an action to continue:</p>
 
             <button type="button" class="choice-card-btn" onclick="goToLogin()">
                 <div>
-                    <div class="choice-card-title">🔑 Sign In (登录账号)</div>
+                    <div class="choice-card-title">🔑 Sign In</div>
                     <div class="choice-card-desc">Already have an account? Sign in to your portal.</div>
                 </div>
                 <span class="choice-arrow">→</span>
@@ -661,14 +646,14 @@
 
             <button type="button" class="choice-card-btn" onclick="goToRoleSelect()">
                 <div>
-                    <div class="choice-card-title">📝 Create Account (注册新账号)</div>
+                    <div class="choice-card-title">📝 Create Account</div>
                     <div class="choice-card-desc">Register a new User or Admin account.</div>
                 </div>
                 <span class="choice-arrow">→</span>
             </button>
         </div>
 
-        <!-- 第 2A 步：登录表单 -->
+        <!-- Step 2A: Sign In Form -->
         <div id="stepLoginForm" class="hidden">
             <div class="step-top-bar">
                 <span class="step-title">🔑 Sign In</span>
@@ -688,7 +673,7 @@
             <button onclick="handleLogin()" style="width: 100%; margin-top: 6px;">Sign In to Portal</button>
         </div>
 
-        <!-- 第 2B 步：选择注册 User 还是 Admin -->
+        <!-- Step 2B: Choose Account Role -->
         <div id="stepRoleSelect" class="hidden">
             <div class="step-top-bar">
                 <span class="step-title">Select Account Type</span>
@@ -713,7 +698,7 @@
             </button>
         </div>
 
-        <!-- 第 3A 步：User 注册表单（需要 Email） -->
+        <!-- Step 3A: User Registration Form -->
         <div id="stepRegisterUser" class="hidden">
             <div class="step-top-bar">
                 <span class="step-title">👤 Register User Account</span>
@@ -737,14 +722,13 @@
             <button onclick="handleRegister('user')" style="width: 100%; margin-top: 6px; background: #10b981;">Register User & Link Email</button>
         </div>
 
-        <!-- 第 3B 步：Admin 注册流程（先验证密码 2727，通过后再填账号信息，无需 Email） -->
+        <!-- Step 3B: Admin Registration Flow -->
         <div id="stepRegisterAdmin" class="hidden">
             <div class="step-top-bar">
                 <span class="step-title">🛡️ Register Admin Account</span>
                 <button type="button" class="btn-back-step" onclick="goToRoleSelect()">← Back</button>
             </div>
 
-            <!-- 子步骤 1：先输入 Admin 授权密码 2727 -->
             <div id="adminGateBox">
                 <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px; margin-bottom: 14px; font-size: 13px; color: #1e40af;">
                     🔒 Please enter the <strong>Admin Authorization Password</strong> before creating an Admin account.
@@ -759,7 +743,6 @@
                 <button type="button" onclick="verifyAdminGateCode()" style="width: 100%; background: #2563eb;">Verify Password & Continue</button>
             </div>
 
-            <!-- 子步骤 2：密码 2727 通过后显示 Admin 账号密码输入框（无需 Email） -->
             <div id="adminCreateBox" class="hidden">
                 <div style="background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 12.5px; color: #166534; font-weight: 600;">
                     ✓ Authorization Verified (No Email Required)
@@ -783,7 +766,7 @@
     </div>
 </div>
 
-<!-- ==================== 管理员专属左侧边栏工作台 ==================== -->
+<!-- Admin Workspace -->
 <div id="adminApp" class="workspace-shell hidden">
     <aside class="side-nav">
         <div class="sidebar-title">Admin Navigation</div>
@@ -792,7 +775,6 @@
     </aside>
 
     <main>
-        <!-- 页面 1：Support Tickets 列表页 -->
         <div id="adminTicketsView" class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <div>
@@ -856,7 +838,6 @@
             </div>
         </div>
 
-        <!-- 二级页面：点击 Requester 后进入的工单详情、解决方法填写与上门维修安排页 -->
         <div id="adminTicketDetailView" class="card hidden">
             <div class="detail-header">
                 <div>
@@ -927,7 +908,6 @@
             </div>
         </div>
 
-        <!-- 页面 2：账号与密码管理 -->
         <div id="adminAccountsView" class="card hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <div>
@@ -955,7 +935,7 @@
     </main>
 </div>
 
-<!-- ==================== 普通用户左侧边栏双页面工作台 ==================== -->
+<!-- User Workspace -->
 <div id="userApp" class="workspace-shell hidden">
     <aside class="side-nav">
         <div class="sidebar-title">User Navigation</div>
@@ -969,7 +949,6 @@
     </aside>
 
     <main>
-        <!-- 用户第 1 页：提交工单 -->
         <div id="userReportView" class="ticket-form-wrapper">
             <div class="card">
                 <h2>📝 Report Issue & Submit Ticket</h2>
@@ -1020,7 +999,6 @@
                 </div>
             </div>
 
-            <!-- 点击 AI Recommendation 后，覆盖在提交工单区域上的小机器人说话气泡 -->
             <div id="aiSpeechOverlay" class="speech-overlay-bubble hidden">
                 <div class="bubble-top-bar">
                     <div class="bubble-title">🤖 IT Helper Bot's Recommendation</div>
@@ -1037,7 +1015,6 @@
             </div>
         </div>
 
-        <!-- 用户第 2 页：查看自己提交过的工单、工程师回复与上门维修安排 -->
         <div id="userMyTicketsView" class="card hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                 <div>
@@ -1069,7 +1046,7 @@
         </div>
     </main>
 
-    <!-- 全方位自由拖拽的迷你全身小机器人 -->
+    <!-- Draggable Mini Robot Assistant -->
     <div id="draggableRobot" class="robot-corner-widget" title="Drag me anywhere on screen!">
         <div id="robotMiniPill" class="mini-thought-pill">
             👋 Drag me anywhere, or click <strong>Get AI Recommendation</strong>!
@@ -1118,7 +1095,6 @@
     let typewriterTimer = null;
     let verifiedAdminCode = "";
 
-    /* ==================== 分步登录与注册切换逻辑 ==================== */
     function hideAllAuthSteps() {
         document.getElementById("authMsg").textContent = "";
         document.getElementById("stepModeSelect").classList.add("hidden");
@@ -1170,7 +1146,6 @@
         }
     }
 
-    /* ==================== 小机器人 360° 全方位自由拖拽逻辑 ==================== */
     (function initDraggableRobot() {
         const widget = document.getElementById("draggableRobot");
         let isDragging = false;
@@ -1236,7 +1211,6 @@
         window.addEventListener("touchend", onPointerUp);
     })();
 
-    /* ==================== 淡色小流星背景动画 ==================== */
     const meteorCanvas = document.getElementById("meteorCanvas");
     const mCtx = meteorCanvas.getContext("2d");
     let meteors = [];
@@ -1324,7 +1298,6 @@
     }
     startMeteors();
 
-    /* ==================== 全身小机器人动作与说话气泡控制 ==================== */
     function setRobotMode(mode, pillHtml) {
         const robot = document.getElementById("fullRobot");
         const pill = document.getElementById("robotMiniPill");
@@ -1370,7 +1343,6 @@
         }, 16);
     }
 
-    /* ==================== 业务交互逻辑 ==================== */
     function togglePassword(inputId, btn) {
         const input = document.getElementById(inputId);
         if (input.type === "password") {
