@@ -1,8 +1,10 @@
+import json
 import os
 import re
 import smtplib
 import sqlite3
 import threading
+import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime
@@ -19,6 +21,10 @@ MAX_ADMINS = 5
 MAX_USERS = 100
 ADMIN_INVITE_CODE = "2727"
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+
+# 优先使用 Resend HTTPS 接口（不被 Render 封锁端口），也保留 SMTP 备用
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+RESEND_FROM = os.environ.get("RESEND_FROM", "IT Service Desk <onboarding@resend.dev>").strip()
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
@@ -104,59 +110,80 @@ def init_db():
 init_db()
 
 
+def _build_registration_html(to_email, username, created_at, portal_url):
+    return f"""
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff; padding: 22px 26px;">
+            <h2 style="margin: 0; font-size: 20px;">AI-Powered IT Support Portal</h2>
+            <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.9;">Account Registration Confirmation</p>
+        </div>
+        <div style="padding: 24px 26px; color: #1e293b; line-height: 1.6; font-size: 14px;">
+            <p>Hello <strong>{username}</strong>,</p>
+            <p>Your user account has been successfully registered and linked to this email address:</p>
+            <table style="width: 100%; border-collapse: collapse; margin: 16px 0; background: #f8fafc; border-radius: 8px;">
+                <tr>
+                    <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 140px;">Username</td>
+                    <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{username}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b;">Linked Email</td>
+                    <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{to_email}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 14px; color: #64748b;">Registered At</td>
+                    <td style="padding: 10px 14px; font-weight: 600;">{created_at}</td>
+                </tr>
+            </table>
+            <div style="text-align: center; margin: 22px 0 10px;">
+                <a href="{portal_url}" style="background: #2563eb; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-weight: 600; display: inline-block;">Sign In to IT Support Portal</a>
+            </div>
+        </div>
+    </div>
+    """
+
+
 def _send_email_worker(to_email, username, role, created_at, portal_url):
-    if not to_email or not SMTP_USER or not SMTP_PASS:
+    if not to_email:
+        return
+
+    subject = "Welcome to AI-Powered IT Support Portal — Account Registration Details"
+    html_body = _build_registration_html(to_email, username, created_at, portal_url)
+
+    # 方式 1：优先走 Resend HTTPS API（不被云服务器封端口）
+    if RESEND_API_KEY:
+        try:
+            payload = json.dumps({
+                "from": RESEND_FROM,
+                "to": [to_email],
+                "subject": subject,
+                "html": html_body,
+            }).encode("utf-8")
+
+            req = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {RESEND_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                print(f"[Resend OK] Sent to {to_email}, status={resp.status}")
+            return
+        except Exception as e:
+            print(f"[Resend Error] {e}")
+
+    # 方式 2：备用 SMTP
+    if not SMTP_USER or not SMTP_PASS:
+        print("[Mail Skipped] Neither RESEND_API_KEY nor SMTP_USER/SMTP_PASS is set.")
         return
 
     try:
         msg = MIMEMultipart("alternative")
-        msg["Subject"] = "Welcome to AI-Powered IT Support Portal — Account Registration Details"
+        msg["Subject"] = subject
         msg["From"] = f"IT Service Desk <{SMTP_USER}>"
         msg["To"] = to_email
-
-        text_body = (
-            f"Hello {username},\n\n"
-            f"Your account on the AI-Powered IT Support Ticketing System has been created.\n\n"
-            f"Account Details:\n"
-            f"- Username: {username}\n"
-            f"- Linked Email: {to_email}\n"
-            f"- Role: {role.upper()}\n"
-            f"- Registered At: {created_at}\n"
-            f"- Portal URL: {portal_url}\n\n"
-            f"Best regards,\nIT Service Desk Team"
-        )
-
-        html_body = f"""
-        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-            <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff; padding: 22px 26px;">
-                <h2 style="margin: 0; font-size: 20px;">🛠️ AI-Powered IT Support Portal</h2>
-                <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.9;">Account Registration Confirmation</p>
-            </div>
-            <div style="padding: 24px 26px; color: #1e293b; line-height: 1.6; font-size: 14px;">
-                <p>Hello <strong>{username}</strong>,</p>
-                <p>Your user account has been successfully registered and linked to this email address:</p>
-                <table style="width: 100%; border-collapse: collapse; margin: 16px 0; background: #f8fafc; border-radius: 8px;">
-                    <tr>
-                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 140px;">Username</td>
-                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{username}</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b;">Linked Email</td>
-                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{to_email}</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 10px 14px; color: #64748b;">Registered At</td>
-                        <td style="padding: 10px 14px; font-weight: 600;">{created_at}</td>
-                    </tr>
-                </table>
-                <div style="text-align: center; margin: 22px 0 10px;">
-                    <a href="{portal_url}" style="background: #2563eb; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-weight: 600; display: inline-block;">Sign In to IT Support Portal</a>
-                </div>
-            </div>
-        </div>
-        """
-
-        msg.attach(MIMEText(text_body, "plain", "utf-8"))
         msg.attach(MIMEText(html_body, "html", "utf-8"))
 
         if SMTP_PORT == 465:
@@ -168,8 +195,9 @@ def _send_email_worker(to_email, username, role, created_at, portal_url):
                 server.starttls()
                 server.login(SMTP_USER, SMTP_PASS)
                 server.sendmail(SMTP_USER, [to_email], msg.as_string())
+        print(f"[SMTP OK] Sent to {to_email}")
     except Exception as e:
-        print(f"[Mail Error] Failed to send email to {to_email}: {e}")
+        print(f"[SMTP Error] {e}")
 
 
 def send_registration_email_async(to_email, username, role, created_at, portal_url):
@@ -251,11 +279,10 @@ def register():
     if len(password) < 4:
         return jsonify({"error": "Password must be at least 4 characters."}), 400
 
-    # 区分 Admin 与 User 的校验规则
     if role == "admin":
         if admin_code != ADMIN_INVITE_CODE:
             return jsonify({"error": "Invalid Admin Authorization Password."}), 403
-        email = ""  # Admin 不需要邮箱
+        email = ""
     else:
         if not email or not EMAIL_REGEX.match(email):
             return jsonify({"error": "Please enter a valid email address (e.g., name@example.com)."}), 400
@@ -293,7 +320,7 @@ def register():
     if role == "user" and email:
         portal_url = APP_URL or request.host_url.rstrip("/")
         send_registration_email_async(email, username, role, created_at, portal_url)
-        msg = f"User account registered & linked to {email}! Please sign in."
+        msg = f"User account registered! Confirmation email sent to {email}."
     else:
         msg = "Admin account registered successfully! Please sign in."
 
