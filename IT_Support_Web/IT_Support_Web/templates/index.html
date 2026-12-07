@@ -3,1802 +3,1166 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI-Powered IT Support Ticketing System</title>
+    <title>AI-Powered IT Support Portal</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body {
-            background-color: #f0f4f8;
-            color: #1e293b;
-            padding: 20px;
-            min-height: 100vh;
-            transition: background 0.5s ease;
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
         }
 
-        body.auth-bg {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: linear-gradient(-45deg, #e0e7ff, #dbeafe, #e0f2fe, #ede9fe, #f0f9ff);
-            background-size: 400% 400%;
-            animation: gradientFlow 14s ease infinite;
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 50%, #dbeafe 100%);
+            color: #1e293b;
+            position: relative;
             overflow-x: hidden;
         }
 
-        @keyframes gradientFlow {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        #meteorCanvas {
+        /* Shooting stars background */
+        .meteor-bg {
             position: fixed;
             inset: 0;
-            width: 100vw;
-            height: 100vh;
+            overflow: hidden;
             pointer-events: none;
             z-index: 0;
         }
 
-        .header { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; padding: 24px; border-radius: 12px; margin: 0 auto 24px; max-width: 1320px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-        .header h1 { font-size: 24px; margin-bottom: 6px; }
-        .header p { font-size: 14px; opacity: 0.9; }
-        .user-bar { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.15); padding: 8px 14px; border-radius: 8px; font-size: 14px; }
-        .btn-logout { background: #ef4444; padding: 6px 12px; font-size: 13px; }
-        .btn-logout:hover { background: #dc2626; }
+        .meteor {
+            position: absolute;
+            width: 2px;
+            height: 90px;
+            background: linear-gradient(to bottom, rgba(37, 99, 235, 0), rgba(37, 99, 235, 0.35));
+            transform: rotate(35deg);
+            animation: meteorFall linear infinite;
+            opacity: 0;
+        }
 
-        .split-auth-container {
+        @keyframes meteorFall {
+            0% {
+                transform: translate(0, -120px) rotate(35deg);
+                opacity: 0;
+            }
+            15% {
+                opacity: 1;
+            }
+            85% {
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-360px, 760px) rotate(35deg);
+                opacity: 0;
+            }
+        }
+
+        /* Auth Container */
+        #auth-wrapper {
             position: relative;
             z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .auth-card {
             width: 100%;
-            max-width: 920px;
-            margin: auto;
-            background: rgba(255, 255, 255, 0.93);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.85);
+            max-width: 460px;
+            background: #ffffff;
             border-radius: 20px;
-            overflow: hidden;
-            display: grid;
-            grid-template-columns: 1.05fr 1fr;
-            box-shadow: 0 22px 50px rgba(30, 58, 138, 0.14), 0 4px 16px rgba(15, 23, 42, 0.06);
+            padding: 40px 36px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.1);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            transition: all 0.25s ease;
         }
-        @media (max-width: 768px) { .split-auth-container { grid-template-columns: 1fr; } }
 
-        .auth-banner { background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%); color: white; padding: 44px 36px; display: flex; flex-direction: column; justify-content: space-between; }
-        .brand-badge { display: inline-block; background: rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 20px; width: fit-content; }
-        .auth-banner h2 { font-size: 26px; line-height: 1.3; margin-bottom: 14px; }
-        .auth-banner p { font-size: 14px; opacity: 0.85; line-height: 1.6; margin-bottom: 28px; }
-        .feature-list { list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; }
-        .feature-list li { display: flex; align-items: center; gap: 10px; opacity: 0.95; }
-        .feature-icon { background: rgba(255,255,255,0.2); width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
-        .banner-footer { font-size: 12px; opacity: 0.65; margin-top: 32px; }
+        #view-menu .auth-title,
+        #view-menu .auth-subtitle {
+            text-align: center;
+        }
 
-        .auth-panel { padding: 38px 38px; display: flex; flex-direction: column; justify-content: center; }
-
-        .choice-card-btn {
-            width: 100%;
-            text-align: left;
-            background: #f8fafc;
-            border: 2px solid #e2e8f0;
+        .auth-title {
+            font-size: 24px;
+            font-weight: 700;
             color: #0f172a;
-            padding: 18px 20px;
-            border-radius: 14px;
-            margin-bottom: 14px;
+            margin-bottom: 6px;
+        }
+
+        .auth-subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 26px;
+        }
+
+        .action-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .action-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 16px 20px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #0f172a;
             cursor: pointer;
+            text-align: center;
             transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
         }
-        .choice-card-btn:hover {
-            background: #eff6ff;
+
+        .action-btn:hover {
             border-color: #2563eb;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+            background: #f8fafc;
+            color: #1d4ed8;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
         }
-        .choice-card-title { font-size: 16px; font-weight: 700; color: #1e3a8a; }
-        .choice-arrow { font-size: 18px; font-weight: 700; color: #2563eb; }
 
-        .step-top-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 18px;
-            padding-bottom: 10px;
-            border-bottom: 1.5px solid #e2e8f0;
+        /* Form views inside auth card */
+        .auth-view {
+            display: none;
         }
-        .step-title { font-size: 17px; font-weight: 700; color: #0f172a; }
-        .btn-back-step {
-            background: #f1f5f9;
-            color: #475569;
-            padding: 6px 12px;
-            font-size: 12.5px;
-            border-radius: 6px;
+
+        .auth-view.active {
+            display: block;
         }
-        .btn-back-step:hover { background: #e2e8f0; color: #0f172a; }
 
-        .password-wrapper { position: relative; }
-        .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 12px; font-weight: 600; color: #64748b; user-select: none; }
-        .toggle-pw:hover { color: #1e293b; }
-        .auth-msg { font-size: 13px; margin-top: 12px; text-align: center; min-height: 18px; }
-
-        .workspace-shell { display: grid; grid-template-columns: 235px 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; align-items: start; }
-        @media (max-width: 900px) { .workspace-shell { grid-template-columns: 1fr; } }
-        .side-nav { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 8px; }
-        .sidebar-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; padding: 4px 12px 8px; }
-        .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: transparent; color: #475569; padding: 12px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-        .nav-item:hover { background: #f1f5f9; color: #1e293b; }
-        .nav-item.active { background: #eff6ff; color: #2563eb; box-shadow: inset 3px 0 0 #2563eb; }
-        .nav-count { background: #dbeafe; color: #1d4ed8; font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 700; }
-
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-        @media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
-        .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
-        .stat-label { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; }
-        .stat-num { font-size: 24px; font-weight: 700; margin-top: 4px; }
-        .stat-open .stat-num { color: #d97706; }
-        .stat-progress .stat-num { color: #2563eb; }
-        .stat-urgent .stat-num { color: #dc2626; }
-        .stat-resolved .stat-num { color: #16a34a; }
-
-        .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-        .filter-bar input { flex: 1; min-width: 200px; }
-        .filter-bar select { width: auto; min-width: 150px; }
-
-        .requester-link {
+        .back-link {
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
             color: #2563eb;
-            font-weight: 700;
+            background: none;
+            border: none;
             cursor: pointer;
-            text-decoration: none;
-            padding: 4px 8px;
-            border-radius: 6px;
-            background: #eff6ff;
+            margin-bottom: 18px;
+            padding: 0;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .role-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .role-option {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #475569;
+            background: #f8fafc;
             transition: all 0.2s;
         }
-        .requester-link:hover {
-            background: #dbeafe;
+
+        .role-option.active {
+            border-color: #2563eb;
+            background: #eff6ff;
             color: #1d4ed8;
-            transform: translateX(2px);
         }
 
-        .detail-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; }
-        .detail-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 18px; }
-        @media (max-width: 768px) { .detail-meta-grid { grid-template-columns: 1fr; } }
-        .meta-item label { font-size: 11px; text-transform: uppercase; color: #94a3b8; margin-bottom: 3px; }
-        .meta-item div { font-size: 14px; font-weight: 600; color: #0f172a; }
-        .issue-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; line-height: 1.6; color: #1e293b; }
-        .onsite-panel { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 16px; margin-bottom: 18px; }
-        .onsite-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 10px; }
-        @media (max-width: 768px) { .onsite-grid { grid-template-columns: 1fr; } }
-
-        .ticket-form-wrapper {
-            position: relative;
-        }
-
-        .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
-        .card h2 { font-size: 18px; color: #0f172a; margin-bottom: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
-        .form-group { margin-bottom: 14px; }
-        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #475569; }
-        input, select, textarea { width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
-        input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; }
-        textarea { resize: vertical; height: 105px; }
-        button { background: #2563eb; color: white; border: none; padding: 12px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
-        button:hover { background: #1d4ed8; }
-
-        .speech-overlay-bubble {
-            position: absolute;
-            inset: 0;
-            z-index: 30;
-            background: rgba(255, 255, 255, 0.98);
-            backdrop-filter: blur(8px);
-            border: 2px solid #3b82f6;
-            border-radius: 14px;
-            padding: 20px 24px;
-            box-shadow: 0 20px 45px rgba(37, 99, 235, 0.18), 0 4px 16px rgba(15, 23, 42, 0.08);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            animation: bubblePopIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes bubblePopIn {
-            from { opacity: 0; transform: scale(0.97); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        .bubble-top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1.5px solid #e2e8f0;
-            padding-bottom: 10px;
-            margin-bottom: 12px;
-        }
-        @media (max-width: 640px) {
-            .bubble-top-bar { flex-wrap: wrap; gap: 8px; }
-        }
-        .bubble-title {
+        .primary-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
             font-size: 15px;
-            font-weight: 700;
-            color: #1e40af;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .bubble-body {
-            flex: 1;
-            overflow-y: auto;
-            font-size: 14px;
-            line-height: 1.68;
-            color: #1e293b;
-            white-space: pre-wrap;
-            padding-right: 4px;
-        }
-        .bubble-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            border-top: 1px solid #f1f5f9;
-            padding-top: 12px;
-            margin-top: 12px;
-        }
-
-        .robot-corner-widget {
-            position: fixed;
-            bottom: 18px;
-            right: 22px;
-            z-index: 50;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: grab;
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: none;
-        }
-        .robot-corner-widget:active,
-        .robot-corner-widget.dragging {
-            cursor: grabbing;
-        }
-        .robot-corner-widget.flip-right {
-            flex-direction: row-reverse;
-        }
-
-        .mini-thought-pill {
-            background: #ffffff;
-            border: 1.5px solid #bfdbfe;
-            color: #1e40af;
-            padding: 7px 13px;
-            border-radius: 16px;
-            font-size: 12px;
             font-weight: 600;
-            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.14);
-            position: relative;
-            max-width: 235px;
-            line-height: 1.35;
-            transition: background 0.25s, border-color 0.25s;
-        }
-        .mini-thought-pill::after {
-            content: "";
-            position: absolute;
-            right: -5px;
-            top: 50%;
-            transform: translateY(-50%) rotate(45deg);
-            width: 8px;
-            height: 8px;
-            background: #ffffff;
-            border-top: 1.5px solid #bfdbfe;
-            border-right: 1.5px solid #bfdbfe;
-        }
-        .robot-corner-widget.flip-right .mini-thought-pill::after {
-            right: auto;
-            left: -5px;
-            border-top: none;
-            border-right: none;
-            border-bottom: 1.5px solid #bfdbfe;
-            border-left: 1.5px solid #bfdbfe;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: opacity 0.2s;
         }
 
-        .mini-robot-scale {
-            transform: scale(0.58);
-            transform-origin: bottom center;
-            width: 72px;
-            height: 116px;
+        .primary-btn:hover {
+            opacity: 0.94;
+        }
+
+        .status-msg {
+            margin-top: 14px;
+            font-size: 13px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            display: none;
+            line-height: 1.45;
+        }
+
+        .status-msg.error {
+            display: block;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .status-msg.success {
+            display: block;
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        /* Deep Blue About Modal */
+        .about-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .about-overlay.open {
+            display: flex;
+        }
+
+        .about-modal {
+            width: 100%;
+            max-width: 480px;
+            background: linear-gradient(145deg, #0b1938 0%, #16377a 55%, #1d4ed8 100%);
+            color: #ffffff;
+            border-radius: 20px;
+            padding: 36px 34px;
+            box-shadow: 0 25px 55px rgba(11, 25, 56, 0.45);
+            position: relative;
+            animation: modalPop 0.22s ease-out;
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .about-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .about-close:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .portal-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            margin-bottom: 20px;
+        }
+
+        .about-modal h2 {
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 1.25;
+            margin-bottom: 14px;
+        }
+
+        .about-modal p.desc {
+            font-size: 14px;
+            line-height: 1.65;
+            color: rgba(255, 255, 255, 0.86);
+            margin-bottom: 24px;
+        }
+
+        .feature-list {
+            list-style: none;
             display: flex;
             flex-direction: column;
+            gap: 13px;
+            margin-bottom: 26px;
+        }
+
+        .feature-list li {
+            display: flex;
             align-items: center;
-            justify-content: flex-end;
+            gap: 12px;
+            font-size: 14px;
+            color: #f8fafc;
+        }
+
+        .feature-check {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
             flex-shrink: 0;
         }
 
-        .full-robot {
+        .about-footer {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.65);
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            padding-top: 16px;
+        }
+
+        /* Dashboard Layout */
+        #dashboard-wrapper {
+            display: none;
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .topbar {
+            max-width: 1150px;
+            margin: 0 auto 24px;
+            background: #ffffff;
+            padding: 16px 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
             display: flex;
-            flex-direction: column;
             align-items: center;
-            animation: robotHover 3.2s ease-in-out infinite;
-            transition: transform 0.15s ease;
-        }
-        .robot-corner-widget.dragging .full-robot {
-            animation: none;
-            transform: translateY(-6px) rotate(-6deg) scale(1.06);
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
-        @keyframes robotHover {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-7px); }
+        .topbar-left h1 {
+            font-size: 19px;
+            color: #0f172a;
         }
 
-        .rb-antenna-rod {
-            width: 4px;
-            height: 15px;
-            background: #60a5fa;
-            border-radius: 3px;
-            position: relative;
-        }
-        .rb-antenna-ball {
-            position: absolute;
-            top: -10px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: #38bdf8;
-            box-shadow: 0 0 10px #38bdf8;
-            transition: all 0.3s;
+        .topbar-left span {
+            font-size: 13px;
+            color: #64748b;
         }
 
-        .rb-head {
-            width: 100px;
-            height: 70px;
-            background: linear-gradient(145deg, #3b82f6, #1d4ed8);
-            border-radius: 20px;
-            padding: 8px;
-            box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
-            position: relative;
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
-        .rb-head::before, .rb-head::after {
-            content: "";
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 8px;
-            height: 22px;
-            background: #93c5fd;
-            border-radius: 4px;
-        }
-        .rb-head::before { left: -8px; }
-        .rb-head::after { right: -8px; }
 
-        .rb-face-screen {
+        .role-pill {
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: #eff6ff;
+            color: #1d4ed8;
+            text-transform: uppercase;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            background: #fee2e2;
+            color: #b91c1c;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: #fecaca;
+        }
+
+        .main-container {
+            max-width: 1150px;
+            margin: 0 auto;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 860px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+            margin-bottom: 24px;
+        }
+
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #0f172a;
+        }
+
+        .ai-box {
+            margin-top: 16px;
+            padding: 16px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .ai-box h4 {
+            font-size: 14px;
+            color: #1e40af;
+            margin-bottom: 8px;
+        }
+
+        .ai-box pre {
+            white-space: pre-wrap;
+            font-size: 13px;
+            line-height: 1.55;
+            color: #1e293b;
+        }
+
+        .secondary-btn {
             width: 100%;
-            height: 100%;
-            background: #0f172a;
-            border-radius: 13px;
+            padding: 10px;
+            background: #f1f5f9;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+
+        .secondary-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .ticket-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+            background: #f8fafc;
+        }
+
+        .ticket-header {
             display: flex;
-            flex-direction: column;
+            justify-content: space-between;
             align-items: center;
-            justify-content: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
             gap: 8px;
         }
-        .rb-eyes {
-            display: flex;
-            gap: 18px;
-        }
-        .rb-eye {
-            width: 11px;
-            height: 14px;
-            background: #38bdf8;
-            border-radius: 50%;
-            box-shadow: 0 0 8px #38bdf8;
-            animation: rbBlink 4s infinite;
-        }
-        @keyframes rbBlink {
-            0%, 92%, 100% { transform: scaleY(1); }
-            95% { transform: scaleY(0.1); }
-        }
-        .rb-mouth {
-            width: 22px;
-            height: 9px;
-            border-bottom: 3px solid #38bdf8;
-            border-radius: 0 0 14px 14px;
-            transition: all 0.25s;
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
         }
 
-        .rb-neck {
-            width: 22px;
-            height: 6px;
-            background: #93c5fd;
+        .badge-open { background: #fef3c7; color: #b45309; }
+        .badge-progress { background: #dbeafe; color: #1d4ed8; }
+        .badge-resolved { background: #dcfce7; color: #15803d; }
+
+        .admin-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
         }
 
-        .rb-torso-row {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .rb-arm {
-            width: 14px;
-            height: 44px;
-            background: linear-gradient(180deg, #60a5fa, #2563eb);
+        .tab-btn {
+            padding: 10px 18px;
             border-radius: 10px;
-            transform-origin: top center;
-            transition: transform 0.3s;
-        }
-        .rb-arm.left {
-            animation: armWaveLeft 3.2s ease-in-out infinite;
-        }
-        .rb-arm.right {
-            animation: armWaveRight 3.2s ease-in-out infinite;
-        }
-        @keyframes armWaveLeft {
-            0%, 100% { transform: rotate(10deg); }
-            50% { transform: rotate(22deg); }
-        }
-        @keyframes armWaveRight {
-            0%, 100% { transform: rotate(-10deg); }
-            50% { transform: rotate(-22deg); }
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            color: #475569;
         }
 
-        .rb-body {
-            width: 78px;
-            height: 62px;
-            background: linear-gradient(160deg, #eff6ff, #dbeafe);
-            border: 3px solid #3b82f6;
-            border-radius: 18px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.14);
-        }
-        .rb-chest-core {
-            width: 34px;
-            height: 18px;
-            background: #1e3a8a;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-        }
-        .rb-core-dot {
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: #38bdf8;
-        }
-        .rb-core-dot:nth-child(2) { background: #34d399; }
-        .rb-core-dot:nth-child(3) { background: #fbbf24; }
-
-        .rb-legs {
-            display: flex;
-            gap: 18px;
-            margin-top: -2px;
-        }
-        .rb-leg {
-            width: 14px;
-            height: 22px;
-            background: #3b82f6;
-            border-radius: 0 0 6px 6px;
-            position: relative;
-        }
-        .rb-leg::after {
-            content: "";
-            position: absolute;
-            bottom: -4px;
-            left: -4px;
-            width: 22px;
-            height: 8px;
-            background: #1d4ed8;
-            border-radius: 8px;
+        .tab-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
         }
 
-        .rb-shadow {
-            width: 84px;
-            height: 10px;
-            background: radial-gradient(ellipse at center, rgba(37, 99, 235, 0.24) 0%, rgba(37, 99, 235, 0) 70%);
-            margin-top: 8px;
+        table.user-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
         }
 
-        .full-robot.thinking .rb-antenna-ball {
-            background: #f59e0b;
-            box-shadow: 0 0 15px #f59e0b;
-            animation: thinkAntenna 0.6s infinite alternate;
-        }
-        .full-robot.thinking .rb-eye {
-            background: #fbbf24;
-            box-shadow: 0 0 8px #fbbf24;
-            animation: thinkEyes 0.9s ease-in-out infinite alternate;
-        }
-        .full-robot.thinking .rb-mouth {
-            width: 11px;
-            height: 11px;
-            border: 3px solid #fbbf24;
-            border-radius: 50%;
-        }
-        .full-robot.thinking .rb-arm.left {
-            transform: rotate(125deg);
-            animation: none;
-        }
-        .full-robot.thinking .rb-arm.right {
-            animation: thinkArmScratch 0.7s ease-in-out infinite alternate;
+        table.user-table th,
+        table.user-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
         }
 
-        @keyframes thinkAntenna {
-            from { transform: translateX(-50%) scale(0.9); }
-            to { transform: translateX(-50%) scale(1.4); }
-        }
-        @keyframes thinkEyes {
-            from { transform: translate(-4px, -2px); }
-            to { transform: translate(4px, -2px); }
-        }
-        @keyframes thinkArmScratch {
-            from { transform: rotate(-25deg); }
-            to { transform: rotate(-45deg); }
+        table.user-table th {
+            background: #f8fafc;
+            color: #475569;
+            font-weight: 700;
         }
 
-        .full-robot.speaking .rb-antenna-ball {
-            background: #10b981;
-            box-shadow: 0 0 14px #10b981;
-        }
-        .full-robot.speaking .rb-eye {
-            background: #34d399;
-            box-shadow: 0 0 8px #34d399;
-            border-radius: 8px 8px 2px 2px;
-            height: 10px;
-        }
-        .full-robot.speaking .rb-mouth {
-            width: 22px;
-            height: 11px;
-            background: #34d399;
+        .mini-btn {
+            padding: 5px 10px;
+            border-radius: 6px;
             border: none;
-            border-radius: 3px 3px 14px 14px;
-            animation: speakMouth 0.3s infinite alternate;
-        }
-        .full-robot.speaking .rb-arm.left {
-            transform: rotate(68deg);
-            animation: none;
-        }
-        @keyframes speakMouth {
-            from { transform: scaleY(0.5); }
-            to { transform: scaleY(1.15); }
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 4px;
         }
 
-        .btn-ai { background: linear-gradient(135deg, #4f46e5, #2563eb); }
-        .btn-ai:hover { background: linear-gradient(135deg, #4338ca, #1d4ed8); }
-        .btn-search { background: #0ea5e9; padding: 6px 12px; font-size: 12px; }
-        .btn-search:hover { background: #0284c7; }
-        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        @media (max-width: 500px) { .btn-row { grid-template-columns: 1fr; } }
-
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-        th { background: #f8fafc; color: #475569; font-weight: 600; }
-        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
-        .badge.Open { background: #fef3c7; color: #d97706; }
-        .badge.InProgress { background: #dbeafe; color: #1d4ed8; }
-        .badge.Resolved { background: #dcfce7; color: #16a34a; }
-        .badge.onsite-yes { background: #e0f2fe; color: #0369a1; margin-top: 4px; }
-        .badge.role-admin { background: #dbeafe; color: #1d4ed8; }
-        .badge.role-user { background: #f1f5f9; color: #475569; }
-        .reply-note { font-size: 12.5px; color: #0f172a; background: #f1f5f9; padding: 8px 10px; border-radius: 6px; border-left: 3px solid #10b981; max-width: 280px; white-space: pre-wrap; }
-
-        .btn-progress { background: #3b82f6; padding: 6px 10px; font-size: 12px; margin-right: 4px; }
-        .btn-progress:hover { background: #2563eb; }
-        .btn-resolve { background: #10b981; padding: 10px 18px; font-size: 14px; }
-        .btn-resolve:hover { background: #059669; }
-        .btn-danger { background: #ef4444; padding: 6px 10px; font-size: 12px; }
-        .btn-danger:hover { background: #dc2626; }
-        .btn-secondary { background: #64748b; padding: 7px 14px; font-size: 13px; }
-        .btn-secondary:hover { background: #475569; }
-        .hidden { display: none !important; }
+        .mini-btn-blue { background: #dbeafe; color: #1d4ed8; }
+        .mini-btn-red { background: #fee2e2; color: #b91c1c; }
     </style>
 </head>
-<body class="auth-bg">
+<body>
 
-<canvas id="meteorCanvas"></canvas>
+    <div class="meteor-bg" id="meteor-bg"></div>
 
-<div id="topHeader" class="header hidden">
-    <div>
-        <h1>🛠️ AI-Powered IT Support Ticketing System</h1>
-        <p id="headerSubtitle">Get instant AI troubleshooting recommendations, or submit a ticket for IT engineer support.</p>
+    <!-- AUTH SECTION -->
+    <div id="auth-wrapper">
+        <div class="auth-card">
+            <!-- Main Menu View -->
+            <div id="view-menu" class="auth-view active">
+                <h2 class="auth-title">Welcome to IT Service Desk</h2>
+                <p class="auth-subtitle">Please choose an action to continue:</p>
+
+                <div class="action-list">
+                    <button class="action-btn" onclick="switchAuthView('view-login')">
+                        <span>🔑</span>
+                        <span>Sign In</span>
+                    </button>
+
+                    <button class="action-btn" onclick="switchAuthView('view-register')">
+                        <span>📝</span>
+                        <span>Create Account</span>
+                    </button>
+
+                    <button class="action-btn" onclick="openAboutModal()">
+                        <span>ℹ️</span>
+                        <span>About</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Login View -->
+            <div id="view-login" class="auth-view">
+                <button class="back-link" onclick="switchAuthView('view-menu')">← Back to Menu</button>
+                <h2 class="auth-title">Sign In</h2>
+                <p class="auth-subtitle">Enter your credentials to access the portal.</p>
+
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="login-username" class="form-control" placeholder="Enter your username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" class="form-control" placeholder="Enter your password">
+                </div>
+                <button class="primary-btn" onclick="handleLogin()">Sign In</button>
+                <div id="login-msg" class="status-msg"></div>
+            </div>
+
+            <!-- Register View -->
+            <div id="view-register" class="auth-view">
+                <button class="back-link" onclick="switchAuthView('view-menu')">← Back to Menu</button>
+                <h2 class="auth-title">Create Account</h2>
+                <p class="auth-subtitle">Register a new user or administrator account.</p>
+
+                <div class="role-toggle">
+                    <div id="role-opt-user" class="role-option active" onclick="selectRegisterRole('user')">User Account</div>
+                    <div id="role-opt-admin" class="role-option" onclick="selectRegisterRole('admin')">Admin Account</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="reg-username" class="form-control" placeholder="Minimum 3 characters">
+                </div>
+
+                <div class="form-group" id="reg-email-group">
+                    <label>Link Email Address</label>
+                    <input type="email" id="reg-email" class="form-control" placeholder="name@example.com">
+                </div>
+
+                <div class="form-group" id="reg-admin-code-group" style="display: none;">
+                    <label>Admin Authorization Code</label>
+                    <input type="password" id="reg-admin-code" class="form-control" placeholder="Enter authorization code">
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="reg-password" class="form-control" placeholder="Minimum 4 characters">
+                </div>
+
+                <button class="primary-btn" onclick="handleRegister()">Create Account</button>
+                <div id="reg-msg" class="status-msg"></div>
+            </div>
+        </div>
     </div>
-    <div id="userBar" class="user-bar">
-        <span>Signed in as: <strong id="currentUsername"></strong> (<span id="currentRole"></span>)</span>
-        <button class="btn-logout" onclick="logout()">Logout</button>
-    </div>
-</div>
 
-<!-- Sign In & Create Account Portal -->
-<div id="authSection" class="split-auth-container">
-    <div class="auth-banner">
-        <div>
-            <span class="brand-badge">IT SERVICE DESK PORTAL</span>
+    <!-- ABOUT MODAL (DEEP BLUE PANEL) -->
+    <div id="about-overlay" class="about-overlay" onclick="handleOverlayClick(event)">
+        <div class="about-modal">
+            <button class="about-close" onclick="closeAboutModal()" aria-label="Close">✕</button>
+            <div class="portal-badge">IT SERVICE DESK PORTAL</div>
             <h2>Smart IT Support, Powered by AI.</h2>
-            <p>Receive instant AI troubleshooting recommendations for your technical issues or raise a private support ticket directly to our engineering team.</p>
+            <p class="desc">
+                Receive instant AI troubleshooting recommendations for your technical issues or raise a private support ticket directly to our engineering team.
+            </p>
             <ul class="feature-list">
-                <li><span class="feature-icon">✓</span> Instant AI troubleshooting recommendations</li>
-                <li><span class="feature-icon">✓</span> Real-time ticket status & onsite dispatch</li>
-                <li><span class="feature-icon">✓</span> Direct engineer resolution feedback</li>
+                <li>
+                    <span class="feature-check">✓</span>
+                    <span>Instant AI troubleshooting recommendations</span>
+                </li>
+                <li>
+                    <span class="feature-check">✓</span>
+                    <span>Real-time ticket status &amp; onsite dispatch</span>
+                </li>
+                <li>
+                    <span class="feature-check">✓</span>
+                    <span>Direct engineer resolution feedback</span>
+                </li>
             </ul>
+            <div class="about-footer">Authorized Personnel &amp; Registered Users Only</div>
         </div>
-        <div class="banner-footer">Authorized Personnel & Registered Users Only</div>
     </div>
 
-    <div class="auth-panel">
-        <!-- Step 1: Choose Sign In or Create Account -->
-        <div id="stepModeSelect">
-            <h3 style="font-size: 20px; color: #0f172a; margin-bottom: 6px;">Welcome to IT Service Desk</h3>
-            <p style="font-size: 13.5px; color: #64748b; margin-bottom: 22px;">Please choose an action to continue:</p>
-
-            <button type="button" class="choice-card-btn" onclick="goToLogin()">
-                <div class="choice-card-title">🔑 Sign In</div>
-                <span class="choice-arrow">→</span>
-            </button>
-
-            <button type="button" class="choice-card-btn" onclick="goToRoleSelect()">
-                <div class="choice-card-title">📝 Create Account</div>
-                <span class="choice-arrow">→</span>
-            </button>
-        </div>
-
-        <!-- Step 2A: Sign In Form -->
-        <div id="stepLoginForm" class="hidden">
-            <div class="step-top-bar">
-                <span class="step-title">🔑 Sign In</span>
-                <button type="button" class="btn-back-step" onclick="goToModeSelect()">← Back</button>
+    <!-- DASHBOARD SECTION -->
+    <div id="dashboard-wrapper">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h1>AI-Powered IT Support Portal</h1>
+                <span id="welcome-user">Welcome</span>
             </div>
-            <div class="form-group">
-                <label>Username</label>
-                <input type="text" id="loginUser" placeholder="Enter your username" onkeypress="if(event.key==='Enter') handleLogin()">
-            </div>
-            <div class="form-group">
-                <label>Password</label>
-                <div class="password-wrapper">
-                    <input type="password" id="loginPass" placeholder="Enter your password" onkeypress="if(event.key==='Enter') handleLogin()">
-                    <span class="toggle-pw" onclick="togglePassword('loginPass', this)">Show</span>
-                </div>
-            </div>
-            <button onclick="handleLogin()" style="width: 100%; margin-top: 6px;">Sign In to Portal</button>
-        </div>
-
-        <!-- Step 2B: Choose Account Role -->
-        <div id="stepRoleSelect" class="hidden">
-            <div class="step-top-bar">
-                <span class="step-title">Select Account Type</span>
-                <button type="button" class="btn-back-step" onclick="goToModeSelect()">← Back</button>
-            </div>
-            <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Choose which role you would like to register:</p>
-
-            <button type="button" class="choice-card-btn" onclick="goToRegisterForm('user')">
-                <div class="choice-card-title">👤 Register as User</div>
-                <span class="choice-arrow">→</span>
-            </button>
-
-            <button type="button" class="choice-card-btn" onclick="goToRegisterForm('admin')">
-                <div class="choice-card-title">🛡️ Register as Admin</div>
-                <span class="choice-arrow">→</span>
-            </button>
-        </div>
-
-        <!-- Step 3A: User Registration Form -->
-        <div id="stepRegisterUser" class="hidden">
-            <div class="step-top-bar">
-                <span class="step-title">👤 Register User Account</span>
-                <button type="button" class="btn-back-step" onclick="goToRoleSelect()">← Back</button>
-            </div>
-            <div class="form-group">
-                <label>Choose Username *</label>
-                <input type="text" id="regUserUsername" placeholder="Minimum 3 characters">
-            </div>
-            <div class="form-group">
-                <label>Link Email Address *</label>
-                <input type="email" id="regUserEmail" placeholder="e.g., yourname@example.com">
-            </div>
-            <div class="form-group">
-                <label>Choose Password *</label>
-                <div class="password-wrapper">
-                    <input type="password" id="regUserPass" placeholder="Minimum 4 characters" onkeypress="if(event.key==='Enter') handleRegister('user')">
-                    <span class="toggle-pw" onclick="togglePassword('regUserPass', this)">Show</span>
-                </div>
-            </div>
-            <button onclick="handleRegister('user')" style="width: 100%; margin-top: 6px; background: #10b981;">Register User & Link Email</button>
-        </div>
-
-        <!-- Step 3B: Admin Registration Flow -->
-        <div id="stepRegisterAdmin" class="hidden">
-            <div class="step-top-bar">
-                <span class="step-title">🛡️ Register Admin Account</span>
-                <button type="button" class="btn-back-step" onclick="goToRoleSelect()">← Back</button>
-            </div>
-
-            <div id="adminGateBox">
-                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px; margin-bottom: 14px; font-size: 13px; color: #1e40af;">
-                    🔒 Please enter the <strong>Admin Authorization Password</strong> before creating an Admin account.
-                </div>
-                <div class="form-group">
-                    <label>Admin Authorization Password *</label>
-                    <div class="password-wrapper">
-                        <input type="password" id="adminAuthCodeInput" placeholder="Enter authorization password" onkeypress="if(event.key==='Enter') verifyAdminGateCode()">
-                        <span class="toggle-pw" onclick="togglePassword('adminAuthCodeInput', this)">Show</span>
-                    </div>
-                </div>
-                <button type="button" onclick="verifyAdminGateCode()" style="width: 100%; background: #2563eb;">Verify Password & Continue</button>
-            </div>
-
-            <div id="adminCreateBox" class="hidden">
-                <div style="background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 12.5px; color: #166534; font-weight: 600;">
-                    ✓ Authorization Verified
-                </div>
-                <div class="form-group">
-                    <label>Admin Username *</label>
-                    <input type="text" id="regAdminUsername" placeholder="Minimum 3 characters">
-                </div>
-                <div class="form-group">
-                    <label>Admin Password *</label>
-                    <div class="password-wrapper">
-                        <input type="password" id="regAdminPass" placeholder="Minimum 4 characters" onkeypress="if(event.key==='Enter') handleRegister('admin')">
-                        <span class="toggle-pw" onclick="togglePassword('regAdminPass', this)">Show</span>
-                    </div>
-                </div>
-                <button type="button" onclick="handleRegister('admin')" style="width: 100%; margin-top: 6px; background: #10b981;">Create Admin Account</button>
+            <div class="topbar-right">
+                <span id="user-role-pill" class="role-pill">USER</span>
+                <button class="logout-btn" onclick="handleLogout()">Sign Out</button>
             </div>
         </div>
 
-        <div id="authMsg" class="auth-msg"></div>
-    </div>
-</div>
-
-<!-- Admin Workspace -->
-<div id="adminApp" class="workspace-shell hidden">
-    <aside class="side-nav">
-        <div class="sidebar-title">Admin Navigation</div>
-        <button id="navTickets" class="nav-item active" onclick="switchAdminTab('tickets')"><span>📋 Support Tickets</span></button>
-        <button id="navAccounts" class="nav-item" onclick="switchAdminTab('accounts')"><span>👥 Accounts & Passwords</span></button>
-    </aside>
-
-    <main>
-        <div id="adminTicketsView" class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <div>
-                    <h2 style="margin-bottom: 4px; border: none;">📋 Support Tickets Overview</h2>
-                    <span style="font-size: 13px; color: #64748b;">Click on any <strong>Requester</strong> name to open the resolution & onsite dispatch workspace.</span>
-                </div>
-                <button onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-box stat-open">
-                    <div class="stat-label">Open (Pending)</div>
-                    <div class="stat-num" id="statOpen">0</div>
-                </div>
-                <div class="stat-box stat-progress">
-                    <div class="stat-label">In Progress</div>
-                    <div class="stat-num" id="statProgress">0</div>
-                </div>
-                <div class="stat-box stat-urgent">
-                    <div class="stat-label">Urgent Open</div>
-                    <div class="stat-num" id="statUrgent">0</div>
-                </div>
-                <div class="stat-box stat-resolved">
-                    <div class="stat-label">Resolved</div>
-                    <div class="stat-num" id="statResolved">0</div>
-                </div>
-            </div>
-
-            <div class="filter-bar">
-                <input type="text" id="ticketSearchInput" placeholder="Search by requester, department, or issue..." oninput="renderAdminTickets()">
-                <select id="ticketStatusFilter" onchange="renderAdminTickets()">
-                    <option value="ALL">All Statuses</option>
-                    <option value="Open">Open Only</option>
-                    <option value="In Progress">In Progress Only</option>
-                    <option value="Resolved">Resolved Only</option>
-                </select>
-                <select id="ticketPriorityFilter" onchange="renderAdminTickets()">
-                    <option value="ALL">All Priorities</option>
-                    <option value="Urgent">Urgent</option>
-                    <option value="High">High</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Low">Low</option>
-                </select>
-            </div>
-
-            <div style="overflow-x: auto;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Requester (Click to Handle)</th>
-                            <th>Dept / Category</th>
-                            <th>Priority</th>
-                            <th>Issue Description</th>
-                            <th>Onsite Visit</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="adminTicketTableBody"></tbody>
-                </table>
-            </div>
-        </div>
-
-        <div id="adminTicketDetailView" class="card hidden">
-            <div class="detail-header">
-                <div>
-                    <h2 id="detailTitle" style="margin-bottom: 4px; border: none; padding: 0;">Ticket #1</h2>
-                    <span id="detailSubtitle" style="font-size: 13px; color: #64748b;">Submitted on ...</span>
-                </div>
-                <button type="button" class="btn-secondary" onclick="backToTicketsList()">← Back to Tickets List</button>
-            </div>
-
-            <div class="detail-meta-grid">
-                <div class="meta-item">
-                    <label>Requester Name & Account</label>
-                    <div id="detailRequester">-</div>
-                </div>
-                <div class="meta-item">
-                    <label>Department & Category</label>
-                    <div id="detailDeptCat">-</div>
-                </div>
-                <div class="meta-item">
-                    <label>Priority & Current Status</label>
-                    <div id="detailPriorityStatus">-</div>
-                </div>
-            </div>
-
-            <label>Reported Issue Description</label>
-            <div id="detailDescription" class="issue-box"></div>
-
-            <div class="onsite-panel">
-                <strong style="font-size: 14px; color: #0369a1;">🚐 Onsite Repair / Technician Dispatch Schedule</strong>
-                <p style="font-size: 12.5px; color: #475569; margin-top: 2px;">Arrange an onsite technician visit and desk/room location for the user.</p>
-                <div class="onsite-grid">
-                    <div>
-                        <label>Onsite Repair Required?</label>
-                        <select id="detailOnsiteRequired">
-                            <option value="No">No (Remote Resolution)</option>
-                            <option value="Scheduled">Yes - Scheduled</option>
-                            <option value="Completed">Yes - Visit Completed</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Scheduled Date & Time</label>
-                        <input type="text" id="detailOnsiteTime" placeholder="e.g., Dec 5, 2:00 PM - 3:00 PM">
-                    </div>
-                    <div>
-                        <label>Desk / Room Location</label>
-                        <input type="text" id="detailOnsiteLocation" placeholder="e.g., Block B, Room 304, Desk 12">
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Resolution Method & Reply to User *</label>
-                <textarea id="detailAdminReply" style="height: 120px;" placeholder="Write the step-by-step resolution method, replaced parts, or instructions for the user..."></textarea>
-            </div>
-
-            <div class="form-group" style="max-width: 280px;">
-                <label>Update Ticket Status</label>
-                <select id="detailStatusSelect">
-                    <option value="Open">Open</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Resolved">Resolved</option>
-                </select>
-            </div>
-
-            <div style="display: flex; gap: 12px; margin-top: 10px;">
-                <button type="button" class="btn-resolve" onclick="saveTicketDetail()">💾 Save Resolution & Update Ticket</button>
-                <button type="button" class="btn-secondary" onclick="backToTicketsList()">Cancel</button>
-            </div>
-        </div>
-
-        <div id="adminAccountsView" class="card hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <div>
-                    <h2 style="margin-bottom: 4px; border: none;">👥 Registered Accounts & Linked Emails</h2>
-                    <span id="accountCountBadge" style="font-size: 13px; color: #64748b; font-weight: 600;">Admins: 0 | Users: 0</span>
-                </div>
-                <button onclick="loadAccounts()" class="btn-secondary">🔄 Refresh</button>
-            </div>
-            <div style="overflow-x: auto;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Role</th>
-                            <th>Username</th>
-                            <th>Linked Email</th>
-                            <th>Password</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="accountsTableBody"></tbody>
-                </table>
-            </div>
-        </div>
-    </main>
-</div>
-
-<!-- User Workspace -->
-<div id="userApp" class="workspace-shell hidden">
-    <aside class="side-nav">
-        <div class="sidebar-title">User Navigation</div>
-        <button id="userNavReport" class="nav-item active" onclick="switchUserTab('report')">
-            <span>📝 Report & AI Help</span>
-        </button>
-        <button id="userNavMyTickets" class="nav-item" onclick="switchUserTab('mytickets')">
-            <span>📋 My Support Tickets</span>
-            <span id="myTicketCountBadge" class="nav-count">0</span>
-        </button>
-    </aside>
-
-    <main>
-        <div id="userReportView" class="ticket-form-wrapper">
-            <div class="card">
-                <h2>📝 Report Issue & Submit Ticket</h2>
-                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-                    <div>
-                        <label>Your Name *</label>
-                        <input type="text" id="userName" placeholder="Enter your full name">
-                    </div>
-                    <div>
-                        <label>Department</label>
-                        <select id="userDept">
-                            <option value="IT">IT</option>
-                            <option value="HR">HR</option>
-                            <option value="Finance">Finance</option>
-                            <option value="Operations">Operations</option>
-                            <option value="Student / Staff">Student / Staff</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-                    <div>
-                        <label>Category</label>
-                        <select id="ticketCat">
-                            <option value="Network / Wi-Fi">Network / Wi-Fi</option>
-                            <option value="Hardware">Hardware</option>
-                            <option value="Software">Software</option>
-                            <option value="Account / Password">Account / Password</option>
-                            <option value="Printer">Printer</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Priority</label>
-                        <select id="ticketPriority">
-                            <option value="Low">Low</option>
-                            <option value="Medium" selected>Medium</option>
-                            <option value="High">High</option>
-                            <option value="Urgent">Urgent</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Issue Description *</label>
-                    <textarea id="ticketDesc" placeholder="Describe your problem in detail to get instant AI troubleshooting steps or submit a ticket..."></textarea>
-                </div>
-                <div class="btn-row">
-                    <button type="button" class="btn-ai" onclick="getAIRecommendation()">✨ Get AI Recommendation</button>
-                    <button type="button" onclick="submitTicket()">Submit Support Ticket</button>
-                </div>
-            </div>
-
-            <div id="aiSpeechOverlay" class="speech-overlay-bubble hidden">
-                <div class="bubble-top-bar">
-                    <div class="bubble-title">🤖 IT Helper Bot's Recommendation</div>
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <button type="button" class="btn-search" onclick="searchWebSolution()">🔍 Web Search</button>
-                        <button type="button" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="closeSpeechOverlay()">✕ Close</button>
-                    </div>
-                </div>
-                <div id="aiBubbleText" class="bubble-body"></div>
-                <div class="bubble-footer">
-                    <button type="button" class="btn-secondary" onclick="closeSpeechOverlay()">Back to Ticket Form</button>
-                    <button type="button" onclick="closeAndSubmitTicket()">Still Need Help? Submit Ticket</button>
-                </div>
-            </div>
-        </div>
-
-        <div id="userMyTicketsView" class="card hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                <div>
-                    <h2 style="margin-bottom: 4px; border: none;">📋 My Support Tickets (Private)</h2>
-                    <span style="font-size: 13px; color: #64748b;">Track your submitted tickets, engineer resolution steps, and scheduled onsite visits.</span>
-                </div>
-                <div style="display: flex; gap: 8px;">
-                    <button onclick="switchUserTab('report')" class="btn-ai" style="padding: 7px 14px; font-size: 13px;">+ New Ticket</button>
-                    <button onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
-                </div>
-            </div>
-            <div style="overflow-x: auto;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Name</th>
-                            <th>Dept / Cat</th>
-                            <th>Priority</th>
-                            <th>Description</th>
-                            <th>Onsite Repair Schedule</th>
-                            <th>Resolution Method / Reply</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="userTicketTableBody"></tbody>
-                </table>
-            </div>
-        </div>
-    </main>
-
-    <!-- Draggable Mini Robot Assistant -->
-    <div id="draggableRobot" class="robot-corner-widget" title="Drag me anywhere on screen!">
-        <div id="robotMiniPill" class="mini-thought-pill">
-            👋 Drag me anywhere, or click <strong>Get AI Recommendation</strong>!
-        </div>
-        <div class="mini-robot-scale">
-            <div id="fullRobot" class="full-robot">
-                <div class="rb-antenna-rod">
-                    <div class="rb-antenna-ball"></div>
-                </div>
-                <div class="rb-head">
-                    <div class="rb-face-screen">
-                        <div class="rb-eyes">
-                            <span class="rb-eye"></span>
-                            <span class="rb-eye"></span>
+        <div class="main-container">
+            <!-- USER VIEW -->
+            <div id="user-dashboard" style="display: none;">
+                <div class="grid-2">
+                    <div class="card">
+                        <h2>Submit Support Request</h2>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="ticket-name" class="form-control" placeholder="Enter your full name">
                         </div>
-                        <div class="rb-mouth"></div>
-                    </div>
-                </div>
-                <div class="rb-neck"></div>
-                <div class="rb-torso-row">
-                    <div class="rb-arm left"></div>
-                    <div class="rb-body">
-                        <div class="rb-chest-core">
-                            <span class="rb-core-dot"></span>
-                            <span class="rb-core-dot"></span>
-                            <span class="rb-core-dot"></span>
+                        <div class="form-group">
+                            <label>Department</label>
+                            <select id="ticket-dept" class="form-control">
+                                <option value="IT">IT</option>
+                                <option value="Finance">Finance</option>
+                                <option value="HR">Human Resources</option>
+                                <option value="Operations">Operations</option>
+                                <option value="Sales">Sales &amp; Marketing</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Issue Category</label>
+                            <select id="ticket-category" class="form-control">
+                                <option value="Network / Wi-Fi">Network / Wi-Fi</option>
+                                <option value="Account / Password">Account / Password</option>
+                                <option value="Hardware">Hardware</option>
+                                <option value="Printer">Printer</option>
+                                <option value="Software">Software</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Priority</label>
+                            <select id="ticket-priority" class="form-control">
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Issue Description</label>
+                            <textarea id="ticket-desc" class="form-control" rows="4" placeholder="Describe your technical issue in detail..."></textarea>
+                        </div>
+
+                        <button class="secondary-btn" onclick="getAIAdvice()">Get Instant AI Troubleshooting</button>
+                        <button class="primary-btn" onclick="submitTicket()">Submit Support Ticket</button>
+
+                        <div id="ai-advice-box" class="ai-box">
+                            <h4>AI Troubleshooting Recommendation</h4>
+                            <pre id="ai-advice-text"></pre>
                         </div>
                     </div>
-                    <div class="rb-arm right"></div>
+
+                    <div class="card">
+                        <h2>My Support Tickets</h2>
+                        <div id="user-tickets-list"></div>
+                    </div>
                 </div>
-                <div class="rb-legs">
-                    <div class="rb-leg"></div>
-                    <div class="rb-leg"></div>
+            </div>
+
+            <!-- ADMIN VIEW -->
+            <div id="admin-dashboard" style="display: none;">
+                <div class="admin-tabs">
+                    <button id="tab-tickets-btn" class="tab-btn active" onclick="switchAdminTab('tickets')">Support Tickets</button>
+                    <button id="tab-users-btn" class="tab-btn" onclick="switchAdminTab('users')">Accounts &amp; Passwords</button>
                 </div>
-                <div class="rb-shadow"></div>
+
+                <div id="admin-tickets-panel" class="card">
+                    <h2>All Support Tickets</h2>
+                    <div id="admin-tickets-list"></div>
+                </div>
+
+                <div id="admin-users-panel" class="card" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                        <h2 style="margin: 0;">Account Management</h2>
+                        <span id="account-counts" style="font-size: 13px; color: #475569; font-weight: 600;"></span>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="user-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Linked Email</th>
+                                    <th>Password</th>
+                                    <th>Role</th>
+                                    <th>Created At</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<script>
-    let currentUserRole = "user";
-    let syncTimer = null;
-    let cachedTickets = [];
-    let activeDetailTicketId = null;
-    let typewriterTimer = null;
-    let verifiedAdminCode = "";
+    <script>
+        let currentRegisterRole = "user";
 
-    function hideAllAuthSteps() {
-        document.getElementById("authMsg").textContent = "";
-        document.getElementById("stepModeSelect").classList.add("hidden");
-        document.getElementById("stepLoginForm").classList.add("hidden");
-        document.getElementById("stepRoleSelect").classList.add("hidden");
-        document.getElementById("stepRegisterUser").classList.add("hidden");
-        document.getElementById("stepRegisterAdmin").classList.add("hidden");
-    }
+        // Generate meteors
+        (function initMeteors() {
+            const container = document.getElementById("meteor-bg");
+            for (let i = 0; i < 18; i++) {
+                const m = document.createElement("div");
+                m.className = "meteor";
+                m.style.left = Math.random() * 110 + "%";
+                m.style.top = Math.random() * 40 - 20 + "%";
+                m.style.animationDuration = (3 + Math.random() * 4) + "s";
+                m.style.animationDelay = (Math.random() * 5) + "s";
+                container.appendChild(m);
+            }
+        })();
 
-    function goToModeSelect() {
-        hideAllAuthSteps();
-        document.getElementById("stepModeSelect").classList.remove("hidden");
-    }
-
-    function goToLogin() {
-        hideAllAuthSteps();
-        document.getElementById("stepLoginForm").classList.remove("hidden");
-    }
-
-    function goToRoleSelect() {
-        hideAllAuthSteps();
-        document.getElementById("stepRoleSelect").classList.remove("hidden");
-    }
-
-    function goToRegisterForm(role) {
-        hideAllAuthSteps();
-        if (role === "user") {
-            document.getElementById("stepRegisterUser").classList.remove("hidden");
-        } else {
-            verifiedAdminCode = "";
-            document.getElementById("adminAuthCodeInput").value = "";
-            document.getElementById("adminGateBox").classList.remove("hidden");
-            document.getElementById("adminCreateBox").classList.add("hidden");
-            document.getElementById("stepRegisterAdmin").classList.remove("hidden");
-        }
-    }
-
-    function verifyAdminGateCode() {
-        const code = document.getElementById("adminAuthCodeInput").value.trim();
-        const msgEl = document.getElementById("authMsg");
-        if (code === "2727") {
-            verifiedAdminCode = code;
-            msgEl.textContent = "";
-            document.getElementById("adminGateBox").classList.add("hidden");
-            document.getElementById("adminCreateBox").classList.remove("hidden");
-        } else {
-            msgEl.style.color = "#dc2626";
-            msgEl.textContent = "Incorrect Admin Authorization Password.";
-        }
-    }
-
-    (function initDraggableRobot() {
-        const widget = document.getElementById("draggableRobot");
-        let isDragging = false;
-        let startX = 0, startY = 0;
-        let origLeft = 0, origTop = 0;
-
-        function onPointerDown(e) {
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-            const rect = widget.getBoundingClientRect();
-
-            isDragging = true;
-            widget.classList.add("dragging");
-
-            widget.style.right = "auto";
-            widget.style.bottom = "auto";
-            widget.style.left = rect.left + "px";
-            widget.style.top = rect.top + "px";
-
-            startX = clientX;
-            startY = clientY;
-            origLeft = rect.left;
-            origTop = rect.top;
+        function switchAuthView(viewId) {
+            document.querySelectorAll(".auth-view").forEach(v => v.classList.remove("active"));
+            document.getElementById(viewId).classList.add("active");
+            document.getElementById("login-msg").className = "status-msg";
+            document.getElementById("reg-msg").className = "status-msg";
         }
 
-        function onPointerMove(e) {
-            if (!isDragging) return;
-            if (e.cancelable) e.preventDefault();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        function openAboutModal() {
+            document.getElementById("about-overlay").classList.add("open");
+        }
 
-            const dx = clientX - startX;
-            const dy = clientY - startY;
+        function closeAboutModal() {
+            document.getElementById("about-overlay").classList.remove("open");
+        }
 
-            const maxLeft = window.innerWidth - widget.offsetWidth - 6;
-            const maxTop = window.innerHeight - widget.offsetHeight - 6;
+        function handleOverlayClick(e) {
+            if (e.target.id === "about-overlay") {
+                closeAboutModal();
+            }
+        }
 
-            const newLeft = Math.max(6, Math.min(origLeft + dx, maxLeft));
-            const newTop = Math.max(6, Math.min(origTop + dy, maxTop));
+        function selectRegisterRole(role) {
+            currentRegisterRole = role;
+            document.getElementById("role-opt-user").classList.toggle("active", role === "user");
+            document.getElementById("role-opt-admin").classList.toggle("active", role === "admin");
+            document.getElementById("reg-email-group").style.display = role === "user" ? "block" : "none";
+            document.getElementById("reg-admin-code-group").style.display = role === "admin" ? "block" : "none";
+        }
 
-            widget.style.left = newLeft + "px";
-            widget.style.top = newTop + "px";
+        function showStatus(elId, text, isError) {
+            const el = document.getElementById(elId);
+            el.textContent = text;
+            el.className = "status-msg " + (isError ? "error" : "success");
+        }
 
-            if (newLeft < 180) {
-                widget.classList.add("flip-right");
+        async function handleRegister() {
+            const username = document.getElementById("reg-username").value.trim();
+            const email = document.getElementById("reg-email").value.trim();
+            const password = document.getElementById("reg-password").value.trim();
+            const admin_code = document.getElementById("reg-admin-code").value.trim();
+
+            try {
+                const res = await fetch("/api/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username,
+                        email,
+                        password,
+                        role: currentRegisterRole,
+                        admin_code
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showStatus("reg-msg", data.error || "Registration failed.", true);
+                    return;
+                }
+                showStatus("reg-msg", data.message || "Registered successfully!", false);
+                setTimeout(() => {
+                    document.getElementById("login-username").value = username;
+                    switchAuthView("view-login");
+                }, 1800);
+            } catch (err) {
+                showStatus("reg-msg", "Network error. Please try again.", true);
+            }
+        }
+
+        async function handleLogin() {
+            const username = document.getElementById("login-username").value.trim();
+            const password = document.getElementById("login-password").value.trim();
+
+            try {
+                const res = await fetch("/api/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showStatus("login-msg", data.error || "Sign in failed.", true);
+                    return;
+                }
+                enterDashboard(data.username, data.role);
+            } catch (err) {
+                showStatus("login-msg", "Network error. Please try again.", true);
+            }
+        }
+
+        async function handleLogout() {
+            await fetch("/api/logout", { method: "POST" });
+            document.getElementById("dashboard-wrapper").style.display = "none";
+            document.getElementById("auth-wrapper").style.display = "flex";
+            switchAuthView("view-menu");
+        }
+
+        function enterDashboard(username, role) {
+            document.getElementById("auth-wrapper").style.display = "none";
+            document.getElementById("dashboard-wrapper").style.display = "block";
+            document.getElementById("welcome-user").textContent = "Signed in as " + username;
+            document.getElementById("user-role-pill").textContent = role.toUpperCase();
+
+            if (role === "admin") {
+                document.getElementById("user-dashboard").style.display = "none";
+                document.getElementById("admin-dashboard").style.display = "block";
+                loadAdminTickets();
+                loadAdminUsers();
             } else {
-                widget.classList.remove("flip-right");
+                document.getElementById("admin-dashboard").style.display = "none";
+                document.getElementById("user-dashboard").style.display = "block";
+                loadUserTickets();
             }
         }
 
-        function onPointerUp() {
-            if (!isDragging) return;
-            isDragging = false;
-            widget.classList.remove("dragging");
-        }
-
-        widget.addEventListener("mousedown", onPointerDown);
-        window.addEventListener("mousemove", onPointerMove);
-        window.addEventListener("mouseup", onPointerUp);
-
-        widget.addEventListener("touchstart", onPointerDown, { passive: false });
-        window.addEventListener("touchmove", onPointerMove, { passive: false });
-        window.addEventListener("touchend", onPointerUp);
-    })();
-
-    const meteorCanvas = document.getElementById("meteorCanvas");
-    const mCtx = meteorCanvas.getContext("2d");
-    let meteors = [];
-    let meteorAnimId = null;
-
-    function resizeMeteorCanvas() {
-        meteorCanvas.width = window.innerWidth;
-        meteorCanvas.height = window.innerHeight;
-    }
-    window.addEventListener("resize", resizeMeteorCanvas);
-    resizeMeteorCanvas();
-
-    class SoftMeteor {
-        constructor() {
-            this.reset(true);
-        }
-        reset(initial = false) {
-            this.x = Math.random() * (meteorCanvas.width + 300) - 100;
-            this.y = initial ? Math.random() * meteorCanvas.height : -40;
-            this.len = 45 + Math.random() * 75;
-            this.speed = 1.6 + Math.random() * 2.4;
-            this.size = 1.2 + Math.random() * 1.5;
-            this.alpha = 0.22 + Math.random() * 0.35;
-            const palette = [
-                "99, 102, 241",
-                "59, 130, 246",
-                "14, 165, 233",
-                "139, 92, 246"
-            ];
-            this.rgb = palette[Math.floor(Math.random() * palette.length)];
-        }
-        update() {
-            this.x -= this.speed * 0.85;
-            this.y += this.speed;
-            if (this.y > meteorCanvas.height + 80 || this.x < -120) {
-                this.reset(false);
+        async function getAIAdvice() {
+            const category = document.getElementById("ticket-category").value;
+            const description = document.getElementById("ticket-desc").value.trim();
+            if (!description) {
+                alert("Please enter an issue description first.");
+                return;
             }
-        }
-        draw() {
-            const tailX = this.x + this.len * 0.85;
-            const tailY = this.y - this.len;
-            const grad = mCtx.createLinearGradient(this.x, this.y, tailX, tailY);
-            grad.addColorStop(0, `rgba(${this.rgb}, ${this.alpha})`);
-            grad.addColorStop(0.5, `rgba(${this.rgb}, ${this.alpha * 0.35})`);
-            grad.addColorStop(1, `rgba(${this.rgb}, 0)`);
-
-            mCtx.beginPath();
-            mCtx.strokeStyle = grad;
-            mCtx.lineWidth = this.size;
-            mCtx.lineCap = "round";
-            mCtx.moveTo(this.x, this.y);
-            mCtx.lineTo(tailX, tailY);
-            mCtx.stroke();
-
-            mCtx.beginPath();
-            mCtx.fillStyle = `rgba(255, 255, 255, ${this.alpha + 0.25})`;
-            mCtx.arc(this.x, this.y, this.size * 0.85, 0, Math.PI * 2);
-            mCtx.fill();
-        }
-    }
-
-    function startMeteors() {
-        meteorCanvas.classList.remove("hidden");
-        document.body.classList.add("auth-bg");
-        if (meteors.length === 0) {
-            for (let i = 0; i < 24; i++) meteors.push(new SoftMeteor());
-        }
-        if (!meteorAnimId) {
-            const loop = () => {
-                mCtx.clearRect(0, 0, meteorCanvas.width, meteorCanvas.height);
-                meteors.forEach(m => { m.update(); m.draw(); });
-                meteorAnimId = requestAnimationFrame(loop);
-            };
-            loop();
-        }
-    }
-
-    function stopMeteors() {
-        meteorCanvas.classList.add("hidden");
-        document.body.classList.remove("auth-bg");
-        if (meteorAnimId) {
-            cancelAnimationFrame(meteorAnimId);
-            meteorAnimId = null;
-        }
-    }
-    startMeteors();
-
-    function setRobotMode(mode, pillHtml) {
-        const robot = document.getElementById("fullRobot");
-        const pill = document.getElementById("robotMiniPill");
-        robot.classList.remove("thinking", "speaking");
-        if (mode === "thinking") robot.classList.add("thinking");
-        if (mode === "speaking") robot.classList.add("speaking");
-        if (pillHtml) pill.innerHTML = pillHtml;
-    }
-
-    function closeSpeechOverlay() {
-        if (typewriterTimer) {
-            clearInterval(typewriterTimer);
-            typewriterTimer = null;
-        }
-        document.getElementById("aiSpeechOverlay").classList.add("hidden");
-        setRobotMode("idle", "👋 Drag me anywhere, or ask for AI help!");
-    }
-
-    function closeAndSubmitTicket() {
-        closeSpeechOverlay();
-        submitTicket();
-    }
-
-    function speakInOverlayBubble(fullText) {
-        if (typewriterTimer) clearInterval(typewriterTimer);
-        const overlay = document.getElementById("aiSpeechOverlay");
-        const body = document.getElementById("aiBubbleText");
-        overlay.classList.remove("hidden");
-        body.textContent = "";
-        setRobotMode("speaking", "💬 Here's how to fix it!");
-
-        let idx = 0;
-        const step = 3;
-        typewriterTimer = setInterval(() => {
-            body.textContent += fullText.slice(idx, idx + step);
-            idx += step;
-            body.scrollTop = body.scrollHeight;
-            if (idx >= fullText.length) {
-                clearInterval(typewriterTimer);
-                typewriterTimer = null;
-                setRobotMode("idle", "✅ Hope that helps!");
-            }
-        }, 16);
-    }
-
-    function togglePassword(inputId, btn) {
-        const input = document.getElementById(inputId);
-        if (input.type === "password") {
-            input.type = "text";
-            btn.textContent = "Hide";
-        } else {
-            input.type = "password";
-            btn.textContent = "Show";
-        }
-    }
-
-    function switchUserTab(tab) {
-        document.getElementById("userNavReport").classList.remove("active");
-        document.getElementById("userNavMyTickets").classList.remove("active");
-        document.getElementById("userReportView").classList.add("hidden");
-        document.getElementById("userMyTicketsView").classList.add("hidden");
-
-        if (tab === "report") {
-            document.getElementById("userNavReport").classList.add("active");
-            document.getElementById("userReportView").classList.remove("hidden");
-        } else if (tab === "mytickets") {
-            document.getElementById("userNavMyTickets").classList.add("active");
-            document.getElementById("userMyTicketsView").classList.remove("hidden");
-            loadTickets();
-        }
-    }
-
-    function switchAdminTab(tab) {
-        activeDetailTicketId = null;
-        document.getElementById("navTickets").classList.remove("active");
-        document.getElementById("navAccounts").classList.remove("active");
-
-        document.getElementById("adminTicketsView").classList.add("hidden");
-        document.getElementById("adminTicketDetailView").classList.add("hidden");
-        document.getElementById("adminAccountsView").classList.add("hidden");
-
-        if (tab === "tickets") {
-            document.getElementById("navTickets").classList.add("active");
-            document.getElementById("adminTicketsView").classList.remove("hidden");
-            loadTickets();
-        } else if (tab === "accounts") {
-            document.getElementById("navAccounts").classList.add("active");
-            document.getElementById("adminAccountsView").classList.remove("hidden");
-            loadAccounts();
-        }
-    }
-
-    function openTicketDetail(ticketId) {
-        const ticket = cachedTickets.find(t => t.id === ticketId);
-        if (!ticket) return;
-
-        activeDetailTicketId = ticketId;
-        document.getElementById("adminTicketsView").classList.add("hidden");
-        document.getElementById("adminAccountsView").classList.add("hidden");
-        document.getElementById("adminTicketDetailView").classList.remove("hidden");
-
-        document.getElementById("detailTitle").textContent = `Ticket #${ticket.id} — ${ticket.name}`;
-        document.getElementById("detailSubtitle").textContent = `Created at ${ticket.created_at} by @${ticket.owner_username}`;
-        document.getElementById("detailRequester").textContent = `${ticket.name} (@${ticket.owner_username})`;
-        document.getElementById("detailDeptCat").textContent = `${ticket.department} / ${ticket.category}`;
-        document.getElementById("detailPriorityStatus").innerHTML = `${ticket.priority} &nbsp; ${statusBadgeHtml(ticket.status)}`;
-        document.getElementById("detailDescription").textContent = ticket.description;
-
-        document.getElementById("detailOnsiteRequired").value = ticket.onsite_required || "No";
-        document.getElementById("detailOnsiteTime").value = ticket.onsite_time || "";
-        document.getElementById("detailOnsiteLocation").value = ticket.onsite_location || "";
-        document.getElementById("detailAdminReply").value = ticket.admin_reply || "";
-        document.getElementById("detailStatusSelect").value = ticket.status || "Open";
-    }
-
-    function backToTicketsList() {
-        activeDetailTicketId = null;
-        document.getElementById("adminTicketDetailView").classList.add("hidden");
-        document.getElementById("adminTicketsView").classList.remove("hidden");
-        loadTickets();
-    }
-
-    async function saveTicketDetail() {
-        if (!activeDetailTicketId) return;
-        const status = document.getElementById("detailStatusSelect").value;
-        const admin_reply = document.getElementById("detailAdminReply").value.trim();
-        const onsite_required = document.getElementById("detailOnsiteRequired").value;
-        const onsite_time = document.getElementById("detailOnsiteTime").value.trim();
-        const onsite_location = document.getElementById("detailOnsiteLocation").value.trim();
-
-        const res = await fetch(`/api/tickets/${activeDetailTicketId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                status,
-                admin_reply,
-                onsite_required,
-                onsite_time,
-                onsite_location
-            })
-        });
-
-        if (res.ok) {
-            alert("Ticket resolution & schedule saved!");
-            backToTicketsList();
-        } else {
-            alert("Failed to save ticket details.");
-        }
-    }
-
-    async function handleRegister(role) {
-        const msgEl = document.getElementById("authMsg");
-        let payload = { role };
-
-        if (role === "user") {
-            payload.username = document.getElementById("regUserUsername").value.trim();
-            payload.email = document.getElementById("regUserEmail").value.trim();
-            payload.password = document.getElementById("regUserPass").value.trim();
-        } else {
-            payload.username = document.getElementById("regAdminUsername").value.trim();
-            payload.password = document.getElementById("regAdminPass").value.trim();
-            payload.admin_code = verifiedAdminCode || document.getElementById("adminAuthCodeInput").value.trim();
-        }
-
-        const res = await fetch("/api/register", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (res.ok) {
-            msgEl.style.color = "#16a34a";
-            msgEl.textContent = data.message;
-            document.getElementById("regUserUsername").value = "";
-            document.getElementById("regUserEmail").value = "";
-            document.getElementById("regUserPass").value = "";
-            document.getElementById("regAdminUsername").value = "";
-            document.getElementById("regAdminPass").value = "";
-            setTimeout(() => {
-                goToLogin();
-                document.getElementById("loginUser").value = payload.username;
-                document.getElementById("authMsg").style.color = "#16a34a";
-                document.getElementById("authMsg").textContent = data.message;
-            }, 1000);
-        } else {
-            msgEl.style.color = "#dc2626";
-            msgEl.textContent = data.error;
-        }
-    }
-
-    async function handleLogin() {
-        const username = document.getElementById("loginUser").value.trim();
-        const password = document.getElementById("loginPass").value.trim();
-        const msgEl = document.getElementById("authMsg");
-
-        const res = await fetch("/api/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password })
-        });
-        const data = await res.json();
-
-        if (res.ok) {
-            enterApp(data.username, data.role);
-        } else {
-            msgEl.style.color = "#dc2626";
-            msgEl.textContent = data.error;
-        }
-    }
-
-    async function logout() {
-        await fetch("/api/logout", { method: "POST" });
-        if (syncTimer) clearInterval(syncTimer);
-        closeSpeechOverlay();
-        document.getElementById("adminApp").classList.add("hidden");
-        document.getElementById("userApp").classList.add("hidden");
-        document.getElementById("topHeader").classList.add("hidden");
-        document.getElementById("authSection").classList.remove("hidden");
-        document.getElementById("loginPass").value = "";
-        goToModeSelect();
-        startMeteors();
-    }
-
-    function enterApp(username, role) {
-        stopMeteors();
-        currentUserRole = role;
-        document.getElementById("currentUsername").textContent = username;
-        document.getElementById("currentRole").textContent = role.toUpperCase();
-        document.getElementById("authSection").classList.add("hidden");
-        document.getElementById("topHeader").classList.remove("hidden");
-
-        if (role === "admin") {
-            document.getElementById("userApp").classList.add("hidden");
-            document.getElementById("adminApp").classList.remove("hidden");
-            document.getElementById("headerSubtitle").textContent = "Admin Console: Click any requester to write resolution methods, schedule onsite repair, and manage accounts.";
-            switchAdminTab("tickets");
-        } else {
-            document.getElementById("adminApp").classList.add("hidden");
-            document.getElementById("userApp").classList.remove("hidden");
-            document.getElementById("headerSubtitle").textContent = "Get instant AI troubleshooting recommendations, or track your submitted tickets in the left menu.";
-            closeSpeechOverlay();
-            switchUserTab("report");
-            loadTickets();
-        }
-
-        if (syncTimer) clearInterval(syncTimer);
-        syncTimer = setInterval(() => {
-            if (!activeDetailTicketId) loadTickets();
-        }, 10000);
-    }
-
-    async function initSession() {
-        const res = await fetch("/api/session");
-        const data = await res.json();
-        if (data.logged_in) {
-            enterApp(data.username, data.role);
-        }
-    }
-
-    function searchWebSolution() {
-        const category = document.getElementById("ticketCat").value;
-        const description = document.getElementById("ticketDesc").value.trim();
-        const query = encodeURIComponent(`IT troubleshooting ${category} ${description}`);
-        window.open(`https://www.google.com/search?q=${query}`, "_blank", "noopener");
-    }
-
-    async function getAIRecommendation() {
-        const department = document.getElementById("userDept").value;
-        const category = document.getElementById("ticketCat").value;
-        const priority = document.getElementById("ticketPriority").value;
-        const description = document.getElementById("ticketDesc").value.trim();
-
-        if (!description) {
-            setRobotMode("speaking", "❗ Please enter your issue description first!");
-            setTimeout(() => setRobotMode("idle"), 2800);
-            return;
-        }
-
-        setRobotMode("thinking", "🤔 Thinking... analyzing your issue...");
-
-        try {
-            const response = await fetch("/api/recommend", {
+            const res = await fetch("/api/recommend", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ department, category, priority, description })
+                body: JSON.stringify({ category, description })
             });
-            const data = await response.json();
-
-            setTimeout(() => {
-                speakInOverlayBubble(data.recommendation);
-            }, 450);
-        } catch (err) {
-            speakInOverlayBubble("Hmm, my cloud connection blinked! You can click '🔍 Web Search' above or submit a ticket directly to our IT engineers.");
-        }
-    }
-
-    async function submitTicket() {
-        const name = document.getElementById("userName").value.trim();
-        const department = document.getElementById("userDept").value;
-        const category = document.getElementById("ticketCat").value;
-        const priority = document.getElementById("ticketPriority").value;
-        const description = document.getElementById("ticketDesc").value.trim();
-
-        if (!name || !description) {
-            alert("Please enter both your name and issue description.");
-            return;
+            const data = await res.json();
+            document.getElementById("ai-advice-text").textContent = data.recommendation;
+            document.getElementById("ai-advice-box").style.display = "block";
         }
 
-        const response = await fetch("/api/tickets", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, department, category, priority, description })
-        });
+        async function submitTicket() {
+            const name = document.getElementById("ticket-name").value.trim();
+            const department = document.getElementById("ticket-dept").value;
+            const category = document.getElementById("ticket-category").value;
+            const priority = document.getElementById("ticket-priority").value;
+            const description = document.getElementById("ticket-desc").value.trim();
 
-        if (response.ok) {
-            document.getElementById("ticketDesc").value = "";
-            setRobotMode("speaking", `🚀 Ticket sent, ${name}! Switching to My Tickets...`);
-            await loadTickets();
-            setTimeout(() => {
-                switchUserTab("mytickets");
-                setRobotMode("idle", "👋 Drag me anywhere, or ask for AI help!");
-            }, 900);
-        } else {
-            alert("Failed to submit ticket.");
-        }
-    }
-
-    function statusBadgeHtml(status) {
-        const cls = status === "In Progress" ? "InProgress" : status;
-        return `<span class="badge ${cls}">${status}</span>`;
-    }
-
-    function renderAdminTickets() {
-        const keyword = document.getElementById("ticketSearchInput").value.trim().toLowerCase();
-        const statusFilter = document.getElementById("ticketStatusFilter").value;
-        const priorityFilter = document.getElementById("ticketPriorityFilter").value;
-
-        const filtered = cachedTickets.filter(t => {
-            if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
-            if (priorityFilter !== "ALL" && t.priority !== priorityFilter) return false;
-            if (keyword) {
-                const hay = `${t.name} ${t.department} ${t.category} ${t.description} ${t.owner_username}`.toLowerCase();
-                if (!hay.includes(keyword)) return false;
+            if (!name || !description) {
+                alert("Please enter both your full name and issue description.");
+                return;
             }
-            return true;
-        });
 
-        const tbody = document.getElementById("adminTicketTableBody");
-        tbody.innerHTML = "";
-
-        filtered.forEach(t => {
-            const tr = document.createElement("tr");
-            const onsiteBadge = (t.onsite_required && t.onsite_required !== "No")
-                ? `<span class="badge onsite-yes">🚐 ${t.onsite_required}</span><div style="font-size: 11px; color: #475569; margin-top: 3px;">${t.onsite_time || "Time TBD"}</div>`
-                : `<span style="color: #94a3b8; font-size: 12px;">Remote</span>`;
-
-            const replyIndicator = t.admin_reply
-                ? `<span style="font-size: 11px; color: #16a34a; font-weight: 600;">✓ Replied</span>`
-                : `<span style="font-size: 11px; color: #94a3b8;">Awaiting Reply</span>`;
-
-            tr.innerHTML = `
-                <td>#${t.id}</td>
-                <td>
-                    <a class="requester-link" onclick="openTicketDetail(${t.id})">${t.name} →</a>
-                    <div style="font-size: 11px; color: #64748b; margin-top: 4px;">@${t.owner_username} · ${replyIndicator}</div>
-                </td>
-                <td>${t.department}<div style="font-size: 11px; color: #64748b;">${t.category}</div></td>
-                <td><strong>${t.priority}</strong></td>
-                <td style="max-width: 280px;">${t.description}<div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">${t.created_at}</div></td>
-                <td>${onsiteBadge}</td>
-                <td>${statusBadgeHtml(t.status)}</td>
-            `;
-            tbody.appendChild(tr);
-        });
-    }
-
-    async function loadTickets() {
-        const response = await fetch("/api/tickets");
-        if (!response.ok) return;
-        const tickets = await response.json();
-        cachedTickets = tickets;
-
-        if (currentUserRole === "admin") {
-            document.getElementById("statOpen").textContent = tickets.filter(t => t.status === "Open").length;
-            document.getElementById("statProgress").textContent = tickets.filter(t => t.status === "In Progress").length;
-            document.getElementById("statUrgent").textContent = tickets.filter(t => t.status !== "Resolved" && t.priority === "Urgent").length;
-            document.getElementById("statResolved").textContent = tickets.filter(t => t.status === "Resolved").length;
-            renderAdminTickets();
-        } else {
-            document.getElementById("myTicketCountBadge").textContent = tickets.length;
-            const tbody = document.getElementById("userTicketTableBody");
-            tbody.innerHTML = "";
-            tickets.forEach(t => {
-                const tr = document.createElement("tr");
-                const replyHtml = t.admin_reply
-                    ? `<div class="reply-note">${t.admin_reply}</div>`
-                    : `<span style="color: #94a3b8; font-size: 12px;">Pending IT review</span>`;
-
-                const onsiteHtml = (t.onsite_required && t.onsite_required !== "No")
-                    ? `<span class="badge onsite-yes">🚐 ${t.onsite_required}</span>
-                       <div style="font-size: 12px; color: #0f172a; margin-top: 4px;"><strong>Time:</strong> ${t.onsite_time || "TBD"}</div>
-                       <div style="font-size: 11px; color: #64748b;"><strong>Loc:</strong> ${t.onsite_location || "Not specified"}</div>`
-                    : `<span style="color: #94a3b8; font-size: 12px;">Not required</span>`;
-
-                tr.innerHTML = `
-                    <td>#${t.id}</td>
-                    <td><strong>${t.name}</strong></td>
-                    <td>${t.department}<div style="font-size: 11px; color: #64748b;">${t.category}</div></td>
-                    <td>${t.priority}</td>
-                    <td>${t.description}<div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">${t.created_at}</div></td>
-                    <td>${onsiteHtml}</td>
-                    <td>${replyHtml}</td>
-                    <td>${statusBadgeHtml(t.status)}</td>
-                `;
-                tbody.appendChild(tr);
+            const res = await fetch("/api/tickets", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, department, category, priority, description })
             });
+
+            if (res.ok) {
+                document.getElementById("ticket-desc").value = "";
+                loadUserTickets();
+            } else {
+                const err = await res.json();
+                alert(err.error || "Failed to submit ticket.");
+            }
         }
-    }
 
-    function toggleTablePassword(spanId, btn, plainPw) {
-        const span = document.getElementById(spanId);
-        if (span.dataset.shown === "1") {
-            span.textContent = "••••••••";
-            span.dataset.shown = "0";
-            btn.textContent = "Show";
-        } else {
-            span.textContent = plainPw || "(Not recorded)";
-            span.dataset.shown = "1";
-            btn.textContent = "Hide";
+        function getStatusBadge(status) {
+            if (status === "Resolved") return '<span class="badge badge-resolved">Resolved</span>';
+            if (status === "In Progress") return '<span class="badge badge-progress">In Progress</span>';
+            return '<span class="badge badge-open">Open</span>';
         }
-    }
 
-    async function loadAccounts() {
-        const res = await fetch("/api/admin/users");
-        if (!res.ok) return;
-        const data = await res.json();
-        const users = data.users || [];
+        async function loadUserTickets() {
+            const res = await fetch("/api/tickets");
+            const tickets = await res.json();
+            const container = document.getElementById("user-tickets-list");
 
-        const adminCount = users.filter(u => u.role === "admin").length;
-        const userCount = users.filter(u => u.role === "user").length;
-        document.getElementById("accountCountBadge").textContent =
-            `Admins: ${adminCount} / ${data.max_admins}  |  Users: ${userCount} / ${data.max_users}`;
+            if (!tickets.length) {
+                container.innerHTML = '<p style="color:#64748b; font-size:14px;">No support tickets submitted yet.</p>';
+                return;
+            }
 
-        const tbody = document.getElementById("accountsTableBody");
-        tbody.innerHTML = "";
-
-        users.forEach(u => {
-            const tr = document.createElement("tr");
-            const roleBadge = u.role === "admin"
-                ? `<span class="badge role-admin">ADMIN</span>`
-                : `<span class="badge role-user">USER</span>`;
-            const safePw = (u.plain_password || "").replace(/'/g, "\\'");
-            const isSelf = u.username === data.current_username;
-            const deleteBtn = isSelf
-                ? `<span style="color: #94a3b8; font-size: 12px;">Current Session</span>`
-                : `<button class="btn-danger" onclick="deleteUserAccount(${u.id}, '${u.username}')">Delete</button>`;
-
-            const emailCell = u.email
-                ? `<a href="mailto:${u.email}" style="color: #2563eb; text-decoration: none; font-weight: 500;">${u.email}</a>`
-                : `<span style="color: #94a3b8; font-size: 12px;">N/A (Admin)</span>`;
-
-            tr.innerHTML = `
-                <td>#${u.id}</td>
-                <td>${roleBadge}</td>
-                <td><strong>${u.username}</strong></td>
-                <td>${emailCell}</td>
-                <td>
-                    <span id="pw_${u.id}" data-shown="0" style="font-family: monospace; margin-right: 8px;">••••••••</span>
-                    <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="toggleTablePassword('pw_${u.id}', this, '${safePw}')">Show</button>
-                </td>
-                <td style="white-space: nowrap;">
-                    <button class="btn-progress" onclick="resetAccountPassword(${u.id}, '${u.username}')">Reset PW</button>
-                    ${deleteBtn}
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-    }
-
-    async function resetAccountPassword(id, username) {
-        const newPw = prompt(`Enter new password for "${username}" (minimum 4 characters):`);
-        if (newPw === null) return;
-        if (newPw.trim().length < 4) {
-            alert("Password must be at least 4 characters.");
-            return;
+            container.innerHTML = tickets.map(t => `
+                <div class="ticket-item">
+                    <div class="ticket-header">
+                        <strong>#${t.id} · ${t.category} (${t.priority})</strong>
+                        ${getStatusBadge(t.status)}
+                    </div>
+                    <p style="font-size:13px; color:#475569; margin-bottom:6px;">${t.department} · ${t.created_at}</p>
+                    <p style="font-size:14px; color:#1e293b; margin-bottom:8px;">${t.description}</p>
+                    ${t.admin_reply ? `<div style="background:#eff6ff; padding:10px; border-radius:8px; font-size:13px; color:#1e3a8a; margin-top:6px;"><strong>Engineer Reply:</strong> ${t.admin_reply}</div>` : ""}
+                    ${t.onsite_required === "Yes" ? `<div style="background:#fef3c7; padding:10px; border-radius:8px; font-size:13px; color:#92400e; margin-top:6px;"><strong>Onsite Dispatch:</strong> ${t.onsite_time || "Scheduled"} @ ${t.onsite_location || "Office"}</div>` : ""}
+                </div>
+            `).join("");
         }
-        const res = await fetch(`/api/admin/users/${id}/password`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password: newPw.trim() })
-        });
-        const data = await res.json();
-        if (res.ok) {
-            alert(`Password for "${username}" has been updated.`);
-            loadAccounts();
-        } else {
-            alert(data.error || "Failed to update password.");
+
+        function switchAdminTab(tab) {
+            document.getElementById("tab-tickets-btn").classList.toggle("active", tab === "tickets");
+            document.getElementById("tab-users-btn").classList.toggle("active", tab === "users");
+            document.getElementById("admin-tickets-panel").style.display = tab === "tickets" ? "block" : "none";
+            document.getElementById("admin-users-panel").style.display = tab === "users" ? "block" : "none";
+            if (tab === "users") loadAdminUsers();
+            if (tab === "tickets") loadAdminTickets();
         }
-    }
 
-    async function deleteUserAccount(id, username) {
-        if (!confirm(`Are you sure you want to delete account "${username}"?`)) return;
-        const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
-        const data = await res.json();
-        if (res.ok) {
-            loadAccounts();
-        } else {
-            alert(data.error || "Failed to delete account.");
+        async function loadAdminTickets() {
+            const res = await fetch("/api/tickets");
+            const tickets = await res.json();
+            const container = document.getElementById("admin-tickets-list");
+
+            if (!tickets.length) {
+                container.innerHTML = '<p style="color:#64748b; font-size:14px;">No tickets available.</p>';
+                return;
+            }
+
+            container.innerHTML = tickets.map(t => `
+                <div class="ticket-item">
+                    <div class="ticket-header">
+                        <strong>#${t.id} · ${t.name} (${t.owner_username}) — ${t.category} [${t.priority}]</strong>
+                        ${getStatusBadge(t.status)}
+                    </div>
+                    <p style="font-size:13px; color:#64748b; margin-bottom:8px;">Dept: ${t.department} · Submitted: ${t.created_at}</p>
+                    <p style="font-size:14px; color:#0f172a; margin-bottom:12px;">${t.description}</p>
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:10px;">
+                        <div>
+                            <label style="font-size:12px; font-weight:600; color:#475569;">Status</label>
+                            <select id="status-${t.id}" class="form-control">
+                                <option value="Open" ${t.status === "Open" ? "selected" : ""}>Open</option>
+                                <option value="In Progress" ${t.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                                <option value="Resolved" ${t.status === "Resolved" ? "selected" : ""}>Resolved</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:12px; font-weight:600; color:#475569;">Onsite Required</label>
+                            <select id="onsite-${t.id}" class="form-control">
+                                <option value="No" ${t.onsite_required === "No" ? "selected" : ""}>No</option>
+                                <option value="Yes" ${t.onsite_required === "Yes" ? "selected" : ""}>Yes</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:12px; font-weight:600; color:#475569;">Onsite Time</label>
+                            <input type="text" id="time-${t.id}" class="form-control" value="${t.onsite_time || ""}" placeholder="e.g. Today 3:00 PM">
+                        </div>
+                        <div>
+                            <label style="font-size:12px; font-weight:600; color:#475569;">Onsite Location</label>
+                            <input type="text" id="loc-${t.id}" class="form-control" value="${t.onsite_location || ""}" placeholder="e.g. Level 3 Desk 12">
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:10px;">
+                        <label style="font-size:12px; font-weight:600; color:#475569;">Engineer Reply</label>
+                        <input type="text" id="reply-${t.id}" class="form-control" value="${t.admin_reply || ""}" placeholder="Write resolution or feedback...">
+                    </div>
+
+                    <button class="primary-btn" style="width:auto; padding:8px 18px; font-size:13px;" onclick="updateTicket(${t.id})">Save Update</button>
+                </div>
+            `).join("");
         }
-    }
 
-    initSession();
-</script>
+        async function updateTicket(id) {
+            const payload = {
+                status: document.getElementById(`status-${id}`).value,
+                onsite_required: document.getElementById(`onsite-${id}`).value,
+                onsite_time: document.getElementById(`time-${id}`).value,
+                onsite_location: document.getElementById(`loc-${id}`).value,
+                admin_reply: document.getElementById(`reply-${id}`).value
+            };
+            const res = await fetch(`/api/tickets/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                loadAdminTickets();
+            }
+        }
 
+        async function loadAdminUsers() {
+            const res = await fetch("/api/admin/users");
+            if (!res.ok) return;
+            const data = await res.json();
+            const admins = data.users.filter(u => u.role === "admin").length;
+            const users = data.users.filter(u => u.role === "user").length;
+            document.getElementById("account-counts").textContent = `Admins: ${admins} / ${data.max_admins} · Users: ${users} / ${data.max_users}`;
+
+            const tbody = document.getElementById("admin-users-tbody");
+            tbody.innerHTML = data.users.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td><strong>${u.username}</strong></td>
+                    <td>${u.email || "-"}</td>
+                    <td><code>${u.plain_password || "******"}</code></td>
+                    <td>${u.role.toUpperCase()}</td>
+                    <td>${u.created_at}</td>
+                    <td>
+                        <button class="mini-btn mini-btn-blue" onclick="resetUserPassword(${u.id})">Reset PW</button>
+                        ${u.username !== data.current_username ? `<button class="mini-btn mini-btn-red" onclick="deleteUserAccount(${u.id})">Delete</button>` : ""}
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function resetUserPassword(id) {
+            const newPw = prompt("Enter new password (minimum 4 characters):");
+            if (!newPw) return;
+            const res = await fetch(`/api/admin/users/${id}/password`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: newPw })
+            });
+            if (res.ok) {
+                loadAdminUsers();
+            } else {
+                const err = await res.json();
+                alert(err.error || "Failed to update password.");
+            }
+        }
+
+        async function deleteUserAccount(id) {
+            if (!confirm("Are you sure you want to delete this account?")) return;
+            const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
+            if (res.ok) {
+                loadAdminUsers();
+            } else {
+                const err = await res.json();
+                alert(err.error || "Failed to delete account.");
+            }
+        }
+
+        // Check active session on page load
+        (async function checkInitialSession() {
+            try {
+                const res = await fetch("/api/session");
+                const data = await res.json();
+                if (data.logged_in) {
+                    enterDashboard(data.username, data.role);
+                }
+            } catch (e) {}
+        })();
+    </script>
 </body>
 </html>
