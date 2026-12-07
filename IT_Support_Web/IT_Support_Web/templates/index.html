@@ -77,9 +77,50 @@
         .banner-footer { font-size: 12px; opacity: 0.65; margin-top: 32px; }
 
         .auth-panel { padding: 38px 38px; display: flex; flex-direction: column; justify-content: center; }
-        .auth-tabs { display: flex; background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 20px; }
-        .auth-tab { flex: 1; text-align: center; padding: 9px; font-size: 14px; font-weight: 600; cursor: pointer; color: #64748b; border-radius: 8px; transition: all 0.2s; }
-        .auth-tab.active { background: white; color: #1e3a8a; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+
+        /* 步骤选择大卡片按钮 */
+        .choice-card-btn {
+            width: 100%;
+            text-align: left;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            color: #0f172a;
+            padding: 18px 20px;
+            border-radius: 14px;
+            margin-bottom: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .choice-card-btn:hover {
+            background: #eff6ff;
+            border-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+        }
+        .choice-card-title { font-size: 16px; font-weight: 700; color: #1e3a8a; margin-bottom: 4px; }
+        .choice-card-desc { font-size: 12.5px; color: #64748b; font-weight: 400; }
+        .choice-arrow { font-size: 18px; font-weight: 700; color: #2563eb; }
+
+        .step-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 1.5px solid #e2e8f0;
+        }
+        .step-title { font-size: 17px; font-weight: 700; color: #0f172a; }
+        .btn-back-step {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 6px 12px;
+            font-size: 12.5px;
+            border-radius: 6px;
+        }
+        .btn-back-step:hover { background: #e2e8f0; color: #0f172a; }
 
         .password-wrapper { position: relative; }
         .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 12px; font-weight: 600; color: #64748b; user-select: none; }
@@ -588,7 +629,7 @@
     </div>
 </div>
 
-<!-- 登录与注册页面 -->
+<!-- ==================== 登录与分步注册页面 ==================== -->
 <div id="authSection" class="split-auth-container">
     <div class="auth-banner">
         <div>
@@ -605,12 +646,34 @@
     </div>
 
     <div class="auth-panel">
-        <div class="auth-tabs">
-            <div id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">Sign In</div>
-            <div id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">Create Account</div>
+        <!-- 第 1 步：先选择登录还是注册 -->
+        <div id="stepModeSelect">
+            <h3 style="font-size: 20px; color: #0f172a; margin-bottom: 6px;">Welcome to IT Service Desk</h3>
+            <p style="font-size: 13.5px; color: #64748b; margin-bottom: 22px;">Please choose an action to continue:</p>
+
+            <button type="button" class="choice-card-btn" onclick="goToLogin()">
+                <div>
+                    <div class="choice-card-title">🔑 Sign In (登录账号)</div>
+                    <div class="choice-card-desc">Already have an account? Sign in to your portal.</div>
+                </div>
+                <span class="choice-arrow">→</span>
+            </button>
+
+            <button type="button" class="choice-card-btn" onclick="goToRoleSelect()">
+                <div>
+                    <div class="choice-card-title">📝 Create Account (注册新账号)</div>
+                    <div class="choice-card-desc">Register a new User or Admin account.</div>
+                </div>
+                <span class="choice-arrow">→</span>
+            </button>
         </div>
 
-        <div id="loginForm">
+        <!-- 第 2A 步：登录表单 -->
+        <div id="stepLoginForm" class="hidden">
+            <div class="step-top-bar">
+                <span class="step-title">🔑 Sign In</span>
+                <button type="button" class="btn-back-step" onclick="goToModeSelect()">← Back</button>
+            </div>
             <div class="form-group">
                 <label>Username</label>
                 <input type="text" id="loginUser" placeholder="Enter your username" onkeypress="if(event.key==='Enter') handleLogin()">
@@ -625,30 +688,95 @@
             <button onclick="handleLogin()" style="width: 100%; margin-top: 6px;">Sign In to Portal</button>
         </div>
 
-        <div id="registerForm" class="hidden">
-            <div class="form-group">
-                <label>Account Role</label>
-                <select id="regRole">
-                    <option value="user" selected>User</option>
-                    <option value="admin">Admin</option>
-                </select>
+        <!-- 第 2B 步：选择注册 User 还是 Admin -->
+        <div id="stepRoleSelect" class="hidden">
+            <div class="step-top-bar">
+                <span class="step-title">Select Account Type</span>
+                <button type="button" class="btn-back-step" onclick="goToModeSelect()">← Back</button>
+            </div>
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Choose which role you would like to register:</p>
+
+            <button type="button" class="choice-card-btn" onclick="goToRegisterForm('user')">
+                <div>
+                    <div class="choice-card-title">👤 Register as User</div>
+                    <div class="choice-card-desc">Requires linking your Email address for notifications.</div>
+                </div>
+                <span class="choice-arrow">→</span>
+            </button>
+
+            <button type="button" class="choice-card-btn" onclick="goToRegisterForm('admin')">
+                <div>
+                    <div class="choice-card-title">🛡️ Register as Admin</div>
+                    <div class="choice-card-desc">No email required · Requires Admin Passcode.</div>
+                </div>
+                <span class="choice-arrow">→</span>
+            </button>
+        </div>
+
+        <!-- 第 3A 步：User 注册表单（需要 Email） -->
+        <div id="stepRegisterUser" class="hidden">
+            <div class="step-top-bar">
+                <span class="step-title">👤 Register User Account</span>
+                <button type="button" class="btn-back-step" onclick="goToRoleSelect()">← Back</button>
             </div>
             <div class="form-group">
-                <label>Choose Username</label>
-                <input type="text" id="regUser" placeholder="Minimum 3 characters">
+                <label>Choose Username *</label>
+                <input type="text" id="regUserUsername" placeholder="Minimum 3 characters">
             </div>
             <div class="form-group">
                 <label>Link Email Address *</label>
-                <input type="email" id="regEmail" placeholder="e.g., yourname@example.com">
+                <input type="email" id="regUserEmail" placeholder="e.g., yourname@example.com">
             </div>
             <div class="form-group">
-                <label>Choose Password</label>
+                <label>Choose Password *</label>
                 <div class="password-wrapper">
-                    <input type="password" id="regPass" placeholder="Minimum 4 characters" onkeypress="if(event.key==='Enter') handleRegister()">
-                    <span class="toggle-pw" onclick="togglePassword('regPass', this)">Show</span>
+                    <input type="password" id="regUserPass" placeholder="Minimum 4 characters" onkeypress="if(event.key==='Enter') handleRegister('user')">
+                    <span class="toggle-pw" onclick="togglePassword('regUserPass', this)">Show</span>
                 </div>
             </div>
-            <button onclick="handleRegister()" style="width: 100%; margin-top: 6px; background: #10b981;">Register & Link Email</button>
+            <button onclick="handleRegister('user')" style="width: 100%; margin-top: 6px; background: #10b981;">Register User & Link Email</button>
+        </div>
+
+        <!-- 第 3B 步：Admin 注册流程（先验证密码 2727，通过后再填账号信息，无需 Email） -->
+        <div id="stepRegisterAdmin" class="hidden">
+            <div class="step-top-bar">
+                <span class="step-title">🛡️ Register Admin Account</span>
+                <button type="button" class="btn-back-step" onclick="goToRoleSelect()">← Back</button>
+            </div>
+
+            <!-- 子步骤 1：先输入 Admin 授权密码 2727 -->
+            <div id="adminGateBox">
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px; margin-bottom: 14px; font-size: 13px; color: #1e40af;">
+                    🔒 Please enter the <strong>Admin Authorization Password</strong> before creating an Admin account.
+                </div>
+                <div class="form-group">
+                    <label>Admin Authorization Password *</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="adminAuthCodeInput" placeholder="Enter authorization password" onkeypress="if(event.key==='Enter') verifyAdminGateCode()">
+                        <span class="toggle-pw" onclick="togglePassword('adminAuthCodeInput', this)">Show</span>
+                    </div>
+                </div>
+                <button type="button" onclick="verifyAdminGateCode()" style="width: 100%; background: #2563eb;">Verify Password & Continue</button>
+            </div>
+
+            <!-- 子步骤 2：密码 2727 通过后显示 Admin 账号密码输入框（无需 Email） -->
+            <div id="adminCreateBox" class="hidden">
+                <div style="background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 12.5px; color: #166534; font-weight: 600;">
+                    ✓ Authorization Verified (No Email Required)
+                </div>
+                <div class="form-group">
+                    <label>Admin Username *</label>
+                    <input type="text" id="regAdminUsername" placeholder="Minimum 3 characters">
+                </div>
+                <div class="form-group">
+                    <label>Admin Password *</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="regAdminPass" placeholder="Minimum 4 characters" onkeypress="if(event.key==='Enter') handleRegister('admin')">
+                        <span class="toggle-pw" onclick="togglePassword('regAdminPass', this)">Show</span>
+                    </div>
+                </div>
+                <button type="button" onclick="handleRegister('admin')" style="width: 100%; margin-top: 6px; background: #10b981;">Create Admin Account</button>
+            </div>
         </div>
 
         <div id="authMsg" class="auth-msg"></div>
@@ -988,6 +1116,59 @@
     let cachedTickets = [];
     let activeDetailTicketId = null;
     let typewriterTimer = null;
+    let verifiedAdminCode = "";
+
+    /* ==================== 分步登录与注册切换逻辑 ==================== */
+    function hideAllAuthSteps() {
+        document.getElementById("authMsg").textContent = "";
+        document.getElementById("stepModeSelect").classList.add("hidden");
+        document.getElementById("stepLoginForm").classList.add("hidden");
+        document.getElementById("stepRoleSelect").classList.add("hidden");
+        document.getElementById("stepRegisterUser").classList.add("hidden");
+        document.getElementById("stepRegisterAdmin").classList.add("hidden");
+    }
+
+    function goToModeSelect() {
+        hideAllAuthSteps();
+        document.getElementById("stepModeSelect").classList.remove("hidden");
+    }
+
+    function goToLogin() {
+        hideAllAuthSteps();
+        document.getElementById("stepLoginForm").classList.remove("hidden");
+    }
+
+    function goToRoleSelect() {
+        hideAllAuthSteps();
+        document.getElementById("stepRoleSelect").classList.remove("hidden");
+    }
+
+    function goToRegisterForm(role) {
+        hideAllAuthSteps();
+        if (role === "user") {
+            document.getElementById("stepRegisterUser").classList.remove("hidden");
+        } else {
+            verifiedAdminCode = "";
+            document.getElementById("adminAuthCodeInput").value = "";
+            document.getElementById("adminGateBox").classList.remove("hidden");
+            document.getElementById("adminCreateBox").classList.add("hidden");
+            document.getElementById("stepRegisterAdmin").classList.remove("hidden");
+        }
+    }
+
+    function verifyAdminGateCode() {
+        const code = document.getElementById("adminAuthCodeInput").value.trim();
+        const msgEl = document.getElementById("authMsg");
+        if (code === "2727") {
+            verifiedAdminCode = code;
+            msgEl.textContent = "";
+            document.getElementById("adminGateBox").classList.add("hidden");
+            document.getElementById("adminCreateBox").classList.remove("hidden");
+        } else {
+            msgEl.style.color = "#dc2626";
+            msgEl.textContent = "Incorrect Admin Authorization Password.";
+        }
+    }
 
     /* ==================== 小机器人 360° 全方位自由拖拽逻辑 ==================== */
     (function initDraggableRobot() {
@@ -1201,21 +1382,6 @@
         }
     }
 
-    function switchAuthTab(tab) {
-        document.getElementById("authMsg").textContent = "";
-        if (tab === "login") {
-            document.getElementById("tabLogin").classList.add("active");
-            document.getElementById("tabRegister").classList.remove("active");
-            document.getElementById("loginForm").classList.remove("hidden");
-            document.getElementById("registerForm").classList.add("hidden");
-        } else {
-            document.getElementById("tabRegister").classList.add("active");
-            document.getElementById("tabLogin").classList.remove("active");
-            document.getElementById("registerForm").classList.remove("hidden");
-            document.getElementById("loginForm").classList.add("hidden");
-        }
-    }
-
     function switchUserTab(tab) {
         document.getElementById("userNavReport").classList.remove("active");
         document.getElementById("userNavMyTickets").classList.remove("active");
@@ -1310,27 +1476,41 @@
         }
     }
 
-    async function handleRegister() {
-        const role = document.getElementById("regRole").value;
-        const username = document.getElementById("regUser").value.trim();
-        const email = document.getElementById("regEmail").value.trim();
-        const password = document.getElementById("regPass").value.trim();
+    async function handleRegister(role) {
         const msgEl = document.getElementById("authMsg");
+        let payload = { role };
+
+        if (role === "user") {
+            payload.username = document.getElementById("regUserUsername").value.trim();
+            payload.email = document.getElementById("regUserEmail").value.trim();
+            payload.password = document.getElementById("regUserPass").value.trim();
+        } else {
+            payload.username = document.getElementById("regAdminUsername").value.trim();
+            payload.password = document.getElementById("regAdminPass").value.trim();
+            payload.admin_code = verifiedAdminCode || document.getElementById("adminAuthCodeInput").value.trim();
+        }
 
         const res = await fetch("/api/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, email, password, role })
+            body: JSON.stringify(payload)
         });
         const data = await res.json();
 
         if (res.ok) {
             msgEl.style.color = "#16a34a";
             msgEl.textContent = data.message;
-            document.getElementById("regUser").value = "";
-            document.getElementById("regEmail").value = "";
-            document.getElementById("regPass").value = "";
-            setTimeout(() => switchAuthTab("login"), 1200);
+            document.getElementById("regUserUsername").value = "";
+            document.getElementById("regUserEmail").value = "";
+            document.getElementById("regUserPass").value = "";
+            document.getElementById("regAdminUsername").value = "";
+            document.getElementById("regAdminPass").value = "";
+            setTimeout(() => {
+                goToLogin();
+                document.getElementById("loginUser").value = payload.username;
+                document.getElementById("authMsg").style.color = "#16a34a";
+                document.getElementById("authMsg").textContent = data.message;
+            }, 1000);
         } else {
             msgEl.style.color = "#dc2626";
             msgEl.textContent = data.error;
@@ -1366,7 +1546,7 @@
         document.getElementById("topHeader").classList.add("hidden");
         document.getElementById("authSection").classList.remove("hidden");
         document.getElementById("loginPass").value = "";
-        document.getElementById("authMsg").textContent = "";
+        goToModeSelect();
         startMeteors();
     }
 
@@ -1606,7 +1786,7 @@
 
             const emailCell = u.email
                 ? `<a href="mailto:${u.email}" style="color: #2563eb; text-decoration: none; font-weight: 500;">${u.email}</a>`
-                : `<span style="color: #94a3b8; font-size: 12px;">Not linked</span>`;
+                : `<span style="color: #94a3b8; font-size: 12px;">N/A (Admin)</span>`;
 
             tr.innerHTML = `
                 <td>#${u.id}</td>
