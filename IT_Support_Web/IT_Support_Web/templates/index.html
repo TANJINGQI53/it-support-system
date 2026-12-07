@@ -14,13 +14,13 @@
 
         body {
             min-height: 100vh;
-            background: linear-gradient(135deg, #f4f8ff 0%, #e6effd 48%, #dce8fc 100%);
+            background: linear-gradient(135deg, #e2ebfa 0%, #d2e0f7 48%, #c4d6f4 100%);
             color: #0f172a;
             position: relative;
             overflow-x: hidden;
         }
 
-        /* Light Tech Grid & Ambient Glow Background */
+        /* Medium-Light Tech Grid & Ambient Glow Background */
         .tech-bg {
             position: fixed;
             inset: 0;
@@ -33,11 +33,11 @@
             position: absolute;
             inset: 0;
             background-image:
-                linear-gradient(to right, rgba(37, 99, 235, 0.065) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(37, 99, 235, 0.065) 1px, transparent 1px);
+                linear-gradient(to right, rgba(37, 99, 235, 0.105) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(37, 99, 235, 0.105) 1px, transparent 1px);
             background-size: 44px 44px;
-            mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 25%, rgba(0, 0, 0, 0.2) 85%);
-            -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 25%, rgba(0, 0, 0, 0.2) 85%);
+            mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.96) 28%, rgba(0, 0, 0, 0.25) 88%);
+            -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.96) 28%, rgba(0, 0, 0, 0.25) 88%);
         }
 
         .tech-glow-1,
@@ -49,17 +49,17 @@
         }
 
         .tech-glow-1 {
-            width: 440px;
-            height: 440px;
-            background: rgba(56, 189, 248, 0.22);
+            width: 450px;
+            height: 450px;
+            background: rgba(14, 165, 233, 0.28);
             top: -80px;
             left: 14%;
         }
 
         .tech-glow-2 {
-            width: 480px;
-            height: 480px;
-            background: rgba(59, 130, 246, 0.18);
+            width: 490px;
+            height: 490px;
+            background: rgba(37, 99, 235, 0.24);
             bottom: -100px;
             right: 12%;
         }
@@ -107,7 +107,7 @@
 
         .auth-subtitle {
             font-size: 15px;
-            color: #475569;
+            color: #334155;
             margin-bottom: 30px;
         }
 
@@ -125,26 +125,26 @@
             justify-content: center;
             gap: 10px;
             padding: 16px 20px;
-            background: rgba(255, 255, 255, 0.45);
+            background: rgba(255, 255, 255, 0.44);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.78);
             border-radius: 14px;
             font-size: 15px;
             font-weight: 600;
             color: #0f172a;
             cursor: pointer;
             text-align: center;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.72);
             transition: all 0.22s ease;
         }
 
         .action-btn:hover {
-            border-color: rgba(37, 99, 235, 0.65);
-            background: rgba(255, 255, 255, 0.78);
+            border-color: rgba(37, 99, 235, 0.7);
+            background: rgba(255, 255, 255, 0.76);
             color: #1d4ed8;
             transform: translateY(-2px);
-            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
         }
 
         /* Form views inside auth container */
@@ -162,7 +162,7 @@
             gap: 6px;
             font-size: 13px;
             font-weight: 600;
-            color: #2563eb;
+            color: #1d4ed8;
             background: none;
             border: none;
             cursor: pointer;
@@ -189,10 +189,10 @@
         .form-control {
             width: 100%;
             padding: 12px 14px;
-            background: rgba(255, 255, 255, 0.58);
+            background: rgba(255, 255, 255, 0.56);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.82);
             border-radius: 12px;
             font-size: 14px;
             color: #0f172a;
@@ -203,7 +203,7 @@
         .form-control:focus {
             background: rgba(255, 255, 255, 0.88);
             border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
         }
 
         .role-toggle {
@@ -215,14 +215,14 @@
 
         .role-option {
             padding: 11px;
-            border: 1px solid rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.78);
             border-radius: 12px;
             text-align: center;
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
-            color: #475569;
-            background: rgba(255, 255, 255, 0.45);
+            color: #334155;
+            background: rgba(255, 255, 255, 0.44);
             backdrop-filter: blur(10px);
             transition: all 0.2s;
         }
@@ -244,7 +244,7 @@
             font-weight: 600;
             cursor: pointer;
             margin-top: 6px;
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
             transition: all 0.2s;
         }
 
@@ -280,7 +280,7 @@
         .about-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.5);
+            background: rgba(15, 23, 42, 0.52);
             backdrop-filter: blur(5px);
             z-index: 50;
             display: none;
@@ -621,7 +621,7 @@
 </head>
 <body>
 
-    <!-- Light Tech Grid & Interactive Particle Network Background -->
+    <!-- Medium-Light Tech Grid & Interactive Particle Network Background -->
     <div class="tech-bg">
         <div class="tech-grid"></div>
         <div class="tech-glow-1"></div>
@@ -851,7 +851,7 @@
     <script>
         let currentRegisterRole = "user";
 
-        // Light Tech Particle Network Canvas (replaces meteors)
+        // Tech Particle Network Canvas (slightly deeper contrast)
         (function initTechNetwork() {
             const canvas = document.getElementById("tech-canvas");
             const ctx = canvas.getContext("2d");
@@ -861,13 +861,13 @@
             function resize() {
                 width = canvas.width = window.innerWidth;
                 height = canvas.height = window.innerHeight;
-                const count = Math.min(55, Math.floor((width * height) / 24000));
+                const count = Math.min(58, Math.floor((width * height) / 22000));
                 particles = Array.from({ length: count }, () => ({
                     x: Math.random() * width,
                     y: Math.random() * height,
                     vx: (Math.random() - 0.5) * 0.45,
                     vy: (Math.random() - 0.5) * 0.45,
-                    r: 1.8 + Math.random() * 1.6
+                    r: 1.9 + Math.random() * 1.7
                 }));
             }
 
@@ -897,7 +897,7 @@
                     // Draw node
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                    ctx.fillStyle = "rgba(37, 99, 235, 0.28)";
+                    ctx.fillStyle = "rgba(29, 78, 216, 0.38)";
                     ctx.fill();
 
                     // Connect nearby nodes
@@ -906,11 +906,11 @@
                         const dx = p.x - p2.x;
                         const dy = p.y - p2.y;
                         const dist = Math.hypot(dx, dy);
-                        if (dist < 145) {
+                        if (dist < 150) {
                             ctx.beginPath();
                             ctx.moveTo(p.x, p.y);
                             ctx.lineTo(p2.x, p2.y);
-                            ctx.strokeStyle = `rgba(37, 99, 235, ${0.14 * (1 - dist / 145)})`;
+                            ctx.strokeStyle = `rgba(29, 78, 216, ${0.2 * (1 - dist / 150)})`;
                             ctx.lineWidth = 1;
                             ctx.stroke();
                         }
@@ -921,12 +921,12 @@
                         const mdx = p.x - mouse.x;
                         const mdy = p.y - mouse.y;
                         const mdist = Math.hypot(mdx, mdy);
-                        if (mdist < 170) {
+                        if (mdist < 175) {
                             ctx.beginPath();
                             ctx.moveTo(p.x, p.y);
                             ctx.lineTo(mouse.x, mouse.y);
-                            ctx.strokeStyle = `rgba(14, 165, 233, ${0.22 * (1 - mdist / 170)})`;
-                            ctx.lineWidth = 1;
+                            ctx.strokeStyle = `rgba(2, 132, 199, ${0.3 * (1 - mdist / 175)})`;
+                            ctx.lineWidth = 1.1;
                             ctx.stroke();
                         }
                     }
