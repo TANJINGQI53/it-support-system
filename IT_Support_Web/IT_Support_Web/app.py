@@ -1,525 +1,475 @@
 import os
+import re
+import smtplib
 import sqlite3
+import threading
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from datetime import datetime
-import requests
-import psycopg2
-from psycopg2.extras import RealDictCursor
-from werkzeug.security import generate_password_hash, check_password_hash
 from flask import Flask, render_template, request, jsonify, session
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "it-support-super-secret-key-2026")
-DATABASE_URL = os.environ.get("DATABASE_URL")
-DB_FILE = "it_support.db"
 
-MAX_ADMINS = 3
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "support_system.db")
+
+MAX_ADMINS = 5
 MAX_USERS = 100
+EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+
+# 邮件服务器环境变量配置（默认兼容 Gmail SSL 465，也可在 Render 改为 QQ/163/Outlook）
+SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASS = os.environ.get("SMTP_PASS", "")
+APP_URL = os.environ.get("APP_URL", "")
+
 
 def get_db():
-    if DATABASE_URL:
-        return psycopg2.connect(DATABASE_URL)
-    conn = sqlite3.connect(DB_FILE)
+    conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
 
 def init_db():
     conn = get_db()
     c = conn.cursor()
-    if DATABASE_URL:
-        c.execute('''
-            CREATE TABLE IF NOT EXISTS users (
-                id SERIAL PRIMARY KEY,
-                username TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                plain_password TEXT DEFAULT '',
-                role TEXT DEFAULT 'user'
-            )
-        ''')
-        c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS plain_password TEXT DEFAULT ''")
-        c.execute('''
-            CREATE TABLE IF NOT EXISTS tickets (
-                id SERIAL PRIMARY KEY,
-                owner_username TEXT NOT NULL,
-                name TEXT NOT NULL,
-                department TEXT NOT NULL,
-                category TEXT NOT NULL,
-                priority TEXT NOT NULL,
-                description TEXT NOT NULL,
-                status TEXT DEFAULT 'Open',
-                admin_reply TEXT DEFAULT '',
-                onsite_required TEXT DEFAULT 'No',
-                onsite_time TEXT DEFAULT '',
-                onsite_location TEXT DEFAULT '',
-                created_at TEXT NOT NULL
-            )
-        ''')
-        c.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS admin_reply TEXT DEFAULT ''")
-        c.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS onsite_required TEXT DEFAULT 'No'")
-        c.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS onsite_time TEXT DEFAULT ''")
-        c.execute("ALTER TABLE tickets ADD COLUMN IF NOT EXISTS onsite_location TEXT DEFAULT ''")
-    else:
-        c.execute('''
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                plain_password TEXT DEFAULT '',
-                role TEXT DEFAULT 'user'
-            )
-        ''')
-        c.execute("PRAGMA table_info(users)")
-        u_cols = [row[1] for row in c.fetchall()]
-        if "plain_password" not in u_cols:
-            c.execute("ALTER TABLE users ADD COLUMN plain_password TEXT DEFAULT ''")
 
-        c.execute('''
-            CREATE TABLE IF NOT EXISTS tickets (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                owner_username TEXT NOT NULL,
-                name TEXT NOT NULL,
-                department TEXT NOT NULL,
-                category TEXT NOT NULL,
-                priority TEXT NOT NULL,
-                description TEXT NOT NULL,
-                status TEXT DEFAULT 'Open',
-                admin_reply TEXT DEFAULT '',
-                onsite_required TEXT DEFAULT 'No',
-                onsite_time TEXT DEFAULT '',
-                onsite_location TEXT DEFAULT '',
-                created_at TEXT NOT NULL
-            )
-        ''')
-        c.execute("PRAGMA table_info(tickets)")
-        t_cols = [row[1] for row in c.fetchall()]
-        for col_name, col_def in [
-            ("admin_reply", "TEXT DEFAULT ''"),
-            ("onsite_required", "TEXT DEFAULT 'No'"),
-            ("onsite_time", "TEXT DEFAULT ''"),
-            ("onsite_location", "TEXT DEFAULT ''")
-        ]:
-            if col_name not in t_cols:
-                c.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} {col_def}")
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            email TEXT,
+            password_hash TEXT NOT NULL,
+            plain_password TEXT,
+            role TEXT NOT NULL DEFAULT 'user',
+            created_at TEXT NOT NULL
+        )
+    """)
 
-    admin_user = os.environ.get("ADMIN_USER", "admin")
-    admin_pass = os.environ.get("ADMIN_PASS", "admin123")
-    admin_hash = generate_password_hash(admin_pass)
+    user_cols = [row["name"] for row in c.execute("PRAGMA table_info(users)").fetchall()]
+    if "email" not in user_cols:
+        c.execute("ALTER TABLE users ADD COLUMN email TEXT")
+    if "plain_password" not in user_cols:
+        c.execute("ALTER TABLE users ADD COLUMN plain_password TEXT")
 
-    if DATABASE_URL:
-        c.execute("SELECT id FROM users WHERE username = %s", (admin_user,))
-        if not c.fetchone():
-            c.execute(
-                "INSERT INTO users (username, password_hash, plain_password, role) VALUES (%s, %s, %s, 'admin')",
-                (admin_user, admin_hash, admin_pass)
-            )
-        else:
-            c.execute(
-                "UPDATE users SET plain_password = %s WHERE username = %s AND (plain_password IS NULL OR plain_password = '')",
-                (admin_pass, admin_user)
-            )
-    else:
-        c.execute("SELECT id FROM users WHERE username = ?", (admin_user,))
-        if not c.fetchone():
-            c.execute(
-                "INSERT INTO users (username, password_hash, plain_password, role) VALUES (?, ?, ?, 'admin')",
-                (admin_user, admin_hash, admin_pass)
-            )
-        else:
-            c.execute(
-                "UPDATE users SET plain_password = ? WHERE username = ? AND (plain_password IS NULL OR plain_password = '')",
-                (admin_pass, admin_user)
-            )
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_username TEXT NOT NULL,
+            name TEXT NOT NULL,
+            department TEXT NOT NULL,
+            category TEXT NOT NULL,
+            priority TEXT NOT NULL,
+            description TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'Open',
+            admin_reply TEXT DEFAULT '',
+            onsite_required TEXT DEFAULT 'No',
+            onsite_time TEXT DEFAULT '',
+            onsite_location TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+        )
+    """)
+
+    ticket_cols = [row["name"] for row in c.execute("PRAGMA table_info(tickets)").fetchall()]
+    for col, default_val in [
+        ("admin_reply", "''"),
+        ("onsite_required", "'No'"),
+        ("onsite_time", "''"),
+        ("onsite_location", "''"),
+    ]:
+        if col not in ticket_cols:
+            c.execute(f"ALTER TABLE tickets ADD COLUMN {col} TEXT DEFAULT {default_val}")
+
+    admin_exists = c.execute("SELECT id FROM users WHERE role = 'admin' LIMIT 1").fetchone()
+    if not admin_exists:
+        c.execute(
+            "INSERT INTO users (username, email, password_hash, plain_password, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                "admin",
+                "admin@itsupport.local",
+                generate_password_hash("admin123"),
+                "admin123",
+                "admin",
+                datetime.now().strftime("%Y-%m-%d %H:%M"),
+            ),
+        )
 
     conn.commit()
     conn.close()
+
 
 init_db()
 
-@app.route('/')
+
+def _send_email_worker(to_email, username, role, created_at, portal_url):
+    if not SMTP_USER or not SMTP_PASS:
+        print("[Mail Skipped] SMTP_USER or SMTP_PASS is not configured in environment variables.")
+        return
+
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = "Welcome to AI-Powered IT Support Portal — Account Registration Details"
+        msg["From"] = f"IT Service Desk <{SMTP_USER}>"
+        msg["To"] = to_email
+
+        text_body = (
+            f"Hello {username},\n\n"
+            f"Your account on the AI-Powered IT Support Ticketing System has been created.\n\n"
+            f"Account Details:\n"
+            f"- Username: {username}\n"
+            f"- Linked Email: {to_email}\n"
+            f"- Role: {role.upper()}\n"
+            f"- Registered At: {created_at}\n"
+            f"- Portal URL: {portal_url}\n\n"
+            f"You can now sign in to get instant AI troubleshooting recommendations or submit support tickets.\n\n"
+            f"Best regards,\nIT Service Desk Team"
+        )
+
+        html_body = f"""
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+            <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff; padding: 22px 26px;">
+                <h2 style="margin: 0; font-size: 20px;">🛠️ AI-Powered IT Support Portal</h2>
+                <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.9;">Account Registration Confirmation</p>
+            </div>
+            <div style="padding: 24px 26px; color: #1e293b; line-height: 1.6; font-size: 14px;">
+                <p>Hello <strong>{username}</strong>,</p>
+                <p>Your account has been successfully registered and linked to this email address. Here are your registration details:</p>
+                <table style="width: 100%; border-collapse: collapse; margin: 16px 0; background: #f8fafc; border-radius: 8px;">
+                    <tr>
+                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b; width: 140px;">Username</td>
+                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{username}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b;">Linked Email</td>
+                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{to_email}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #64748b;">Account Role</td>
+                        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{role.upper()}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px 14px; color: #64748b;">Registered At</td>
+                        <td style="padding: 10px 14px; font-weight: 600;">{created_at}</td>
+                    </tr>
+                </table>
+                <div style="text-align: center; margin: 22px 0 10px;">
+                    <a href="{portal_url}" style="background: #2563eb; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-weight: 600; display: inline-block;">Sign In to IT Support Portal</a>
+                </div>
+            </div>
+            <div style="background: #f1f5f9; padding: 12px 26px; font-size: 12px; color: #64748b; text-align: center;">
+                Automated message from AI-Powered IT Support Ticketing System
+            </div>
+        </div>
+        """
+
+        msg.attach(MIMEText(text_body, "plain", "utf-8"))
+        msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+        if SMTP_PORT == 465:
+            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=15) as server:
+                server.login(SMTP_USER, SMTP_PASS)
+                server.sendmail(SMTP_USER, [to_email], msg.as_string())
+        else:
+            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as server:
+                server.starttls()
+                server.login(SMTP_USER, SMTP_PASS)
+                server.sendmail(SMTP_USER, [to_email], msg.as_string())
+
+        print(f"[Mail Sent] Registration email sent to {to_email}")
+    except Exception as e:
+        print(f"[Mail Error] Failed to send email to {to_email}: {e}")
+
+
+def send_registration_email_async(to_email, username, role, created_at, portal_url):
+    thread = threading.Thread(
+        target=_send_email_worker,
+        args=(to_email, username, role, created_at, portal_url),
+        daemon=True,
+    )
+    thread.start()
+
+
+def generate_ai_troubleshooting(category, description):
+    desc_lower = description.lower()
+    if category == "Network / Wi-Fi" or any(k in desc_lower for k in ["wifi", "wi-fi", "internet", "network", "vpn"]):
+        return (
+            "1. Toggle Wi-Fi off and back on, or switch between 2.4GHz and 5GHz corporate SSID.\n"
+            "2. Run 'ipconfig /flushdns' (Windows) or renew DHCP lease in Network Settings.\n"
+            "3. Disconnect and reconnect your VPN client if internal portals fail to load.\n"
+            "4. Check whether colleagues nearby experience the same drop (helps isolate router vs. device)."
+        )
+    if category == "Account / Password" or any(k in desc_lower for k in ["password", "login", "locked", "account", "2fa"]):
+        return (
+            "1. Verify Caps Lock is off and test signing in via an Incognito/Private browser window.\n"
+            "2. Clear cached credentials in Windows Credential Manager or macOS Keychain.\n"
+            "3. Ensure your authenticator app time is synced automatically.\n"
+            "4. If your account is locked after multiple attempts, submit a ticket below for an instant reset."
+        )
+    if category == "Printer" or any(k in desc_lower for k in ["print", "printer", "scanner", "paper", "toner"]):
+        return (
+            "1. Confirm the printer is powered on and displays 'Ready' with no paper jam warning.\n"
+            "2. Check that your PC is connected to the office network (not Guest Wi-Fi).\n"
+            "3. Open Print Queue, cancel stalled jobs, and restart the 'Print Spooler' service.\n"
+            "4. Try printing a test page using the default PCL/Universal driver."
+        )
+    if category == "Hardware" or any(k in desc_lower for k in ["screen", "monitor", "keyboard", "mouse", "battery", "laptop", "usb"]):
+        return (
+            "1. Perform a full restart (not just Sleep) to re-initialize hardware controllers.\n"
+            "2. Reseat docking station, HDMI/DisplayPort, and USB-C power cables firmly.\n"
+            "3. Test the peripheral on a different port to rule out a faulty cable or port.\n"
+            "4. If physical damage or overheating occurs, power off and submit a ticket for an onsite check."
+        )
+    return (
+        "1. Save your open work and restart the affected application (or reboot your computer).\n"
+        "2. Check for pending OS or software updates and ensure stable network connectivity.\n"
+        "3. Note any exact error code or screenshot so our engineer can resolve it faster.\n"
+        "4. If the issue persists after these steps, click 'Submit Support Ticket' for engineer assistance."
+    )
+
+
+@app.route("/")
 def index():
-    return render_template('index.html')
+    return render_template("index.html")
 
-@app.route('/api/session', methods=['GET'])
+
+@app.route("/api/session", methods=["GET"])
 def check_session():
-    if 'username' in session:
+    if "username" in session:
         return jsonify({
-            'logged_in': True,
-            'username': session['username'],
-            'role': session.get('role', 'user')
+            "logged_in": True,
+            "username": session["username"],
+            "role": session.get("role", "user"),
         })
-    return jsonify({'logged_in': False})
+    return jsonify({"logged_in": False})
 
-@app.route('/api/register', methods=['POST'])
+
+@app.route("/api/register", methods=["POST"])
 def register():
-    data = request.get_json()
-    username = data.get('username', '').strip()
-    password = data.get('password', '').strip()
-    role = data.get('role', 'user').strip().lower()
+    data = request.get_json() or {}
+    username = (data.get("username") or "").strip()
+    email = (data.get("email") or "").strip().lower()
+    password = (data.get("password") or "").strip()
+    role = (data.get("role") or "user").strip().lower()
 
-    if role not in ('user', 'admin'):
-        role = 'user'
-
-    if len(username) < 3 or len(password) < 4:
-        return jsonify({'error': 'Username must be at least 3 chars and password at least 4 chars.'}), 400
+    if role not in ("user", "admin"):
+        role = "user"
+    if len(username) < 3:
+        return jsonify({"error": "Username must be at least 3 characters."}), 400
+    if not email or not EMAIL_REGEX.match(email):
+        return jsonify({"error": "Please enter a valid email address (e.g., name@example.com)."}), 400
+    if len(password) < 4:
+        return jsonify({"error": "Password must be at least 4 characters."}), 400
 
     conn = get_db()
     c = conn.cursor()
 
-    if DATABASE_URL:
-        c.execute("SELECT COUNT(*) FROM users WHERE role = %s", (role,))
-    else:
-        c.execute("SELECT COUNT(*) FROM users WHERE role = ?", (role,))
-    current_count = c.fetchone()[0]
-
-    limit = MAX_ADMINS if role == 'admin' else MAX_USERS
-    if current_count >= limit:
+    existing_user = c.execute("SELECT id FROM users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone()
+    if existing_user:
         conn.close()
-        role_label = "Admin" if role == 'admin' else "User"
-        return jsonify({'error': f'{role_label} account limit reached.'}), 403
+        return jsonify({"error": "Username already exists. Please choose another."}), 400
 
-    pw_hash = generate_password_hash(password)
-    try:
-        if DATABASE_URL:
-            c.execute(
-                "INSERT INTO users (username, password_hash, plain_password, role) VALUES (%s, %s, %s, %s)",
-                (username, pw_hash, password, role)
-            )
-        else:
-            c.execute(
-                "INSERT INTO users (username, password_hash, plain_password, role) VALUES (?, ?, ?, ?)",
-                (username, pw_hash, password, role)
-            )
-        conn.commit()
-    except Exception:
+    existing_email = c.execute("SELECT id FROM users WHERE LOWER(email) = LOWER(?)", (email,)).fetchone()
+    if existing_email:
         conn.close()
-        return jsonify({'error': 'Username already exists. Please choose another.'}), 409
+        return jsonify({"error": "This email is already linked to another account."}), 400
 
+    count = c.execute("SELECT COUNT(*) FROM users WHERE role = ?", (role,)).fetchone()[0]
+    limit = MAX_ADMINS if role == "admin" else MAX_USERS
+    if count >= limit:
+        conn.close()
+        return jsonify({"error": f"Maximum number of {role} accounts ({limit}) reached."}), 400
+
+    created_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+    c.execute(
+        "INSERT INTO users (username, email, password_hash, plain_password, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (username, email, generate_password_hash(password), password, role, created_at),
+    )
+    conn.commit()
     conn.close()
-    return jsonify({'message': f'{role.upper()} account registered successfully! Please log in.'}), 201
 
-@app.route('/api/login', methods=['POST'])
+    portal_url = APP_URL or request.host_url.rstrip("/")
+    send_registration_email_async(email, username, role, created_at, portal_url)
+
+    if SMTP_USER and SMTP_PASS:
+        msg = f"Account registered! Confirmation email sent to {email}."
+    else:
+        msg = f"Account registered & linked to {email}! (Configure SMTP_USER/SMTP_PASS on Render to deliver emails)"
+
+    return jsonify({"message": msg})
+
+
+@app.route("/api/login", methods=["POST"])
 def login():
-    data = request.get_json()
-    username = data.get('username', '').strip()
-    password = data.get('password', '').strip()
+    data = request.get_json() or {}
+    username = (data.get("username") or "").strip()
+    password = (data.get("password") or "").strip()
 
     conn = get_db()
-    if DATABASE_URL:
-        c = conn.cursor(cursor_factory=RealDictCursor)
-        c.execute("SELECT * FROM users WHERE username = %s", (username,))
-    else:
-        c = conn.cursor()
-        c.execute("SELECT * FROM users WHERE username = ?", (username,))
-
-    user = c.fetchone()
-
-    if user and check_password_hash(user['password_hash'], password):
-        if not user.get('plain_password'):
-            c2 = conn.cursor()
-            if DATABASE_URL:
-                c2.execute("UPDATE users SET plain_password = %s WHERE id = %s", (password, user['id']))
-            else:
-                c2.execute("UPDATE users SET plain_password = ? WHERE id = ?", (password, user['id']))
-            conn.commit()
-        conn.close()
-        session['username'] = user['username']
-        session['role'] = user['role']
-        return jsonify({
-            'message': 'Login successful',
-            'username': user['username'],
-            'role': user['role']
-        })
-
+    user = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
     conn.close()
-    return jsonify({'error': 'Invalid username or password.'}), 401
 
-@app.route('/api/logout', methods=['POST'])
+    if not user or not check_password_hash(user["password_hash"], password):
+        return jsonify({"error": "Invalid username or password."}), 401
+
+    session["username"] = user["username"]
+    session["role"] = user["role"]
+    return jsonify({"username": user["username"], "role": user["role"]})
+
+
+@app.route("/api/logout", methods=["POST"])
 def logout():
     session.clear()
-    return jsonify({'message': 'Logged out'})
+    return jsonify({"message": "Logged out"})
 
-@app.route('/api/admin/users', methods=['GET'])
-def get_all_users():
-    if session.get('role') != 'admin':
-        return jsonify({'error': 'Admin privileges required.'}), 403
 
-    conn = get_db()
-    if DATABASE_URL:
-        c = conn.cursor(cursor_factory=RealDictCursor)
-        c.execute("SELECT id, username, plain_password, role FROM users ORDER BY role ASC, id ASC")
-    else:
-        c = conn.cursor()
-        c.execute("SELECT id, username, plain_password, role FROM users ORDER BY role ASC, id ASC")
+@app.route("/api/recommend", methods=["POST"])
+def recommend():
+    data = request.get_json() or {}
+    category = data.get("category", "General")
+    description = data.get("description", "")
+    advice = generate_ai_troubleshooting(category, description)
+    return jsonify({"recommendation": advice})
 
-    rows = c.fetchall()
-    conn.close()
-    return jsonify({
-        'max_admins': MAX_ADMINS,
-        'max_users': MAX_USERS,
-        'current_username': session.get('username'),
-        'users': [dict(row) for row in rows]
-    })
 
-@app.route('/api/admin/users/<int:user_id>/password', methods=['PUT'])
-def reset_user_password(user_id):
-    if session.get('role') != 'admin':
-        return jsonify({'error': 'Admin privileges required.'}), 403
+@app.route("/api/tickets", methods=["GET", "POST"])
+def handle_tickets():
+    if "username" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
 
-    data = request.get_json()
-    new_password = data.get('password', '').strip()
-    if len(new_password) < 4:
-        return jsonify({'error': 'New password must be at least 4 characters.'}), 400
-
-    pw_hash = generate_password_hash(new_password)
     conn = get_db()
     c = conn.cursor()
-    if DATABASE_URL:
+
+    if request.method == "POST":
+        data = request.get_json() or {}
+        name = (data.get("name") or "").strip()
+        department = (data.get("department") or "IT").strip()
+        category = (data.get("category") or "General").strip()
+        priority = (data.get("priority") or "Medium").strip()
+        description = (data.get("description") or "").strip()
+
+        if not name or not description:
+            conn.close()
+            return jsonify({"error": "Name and description are required."}), 400
+
         c.execute(
-            "UPDATE users SET password_hash = %s, plain_password = %s WHERE id = %s",
-            (pw_hash, new_password, user_id)
+            """
+            INSERT INTO tickets (owner_username, name, department, category, priority, description, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'Open', ?)
+            """,
+            (
+                session["username"],
+                name,
+                department,
+                category,
+                priority,
+                description,
+                datetime.now().strftime("%Y-%m-%d %H:%M"),
+            ),
         )
-    else:
-        c.execute(
-            "UPDATE users SET password_hash = ?, plain_password = ? WHERE id = ?",
-            (pw_hash, new_password, user_id)
-        )
-    conn.commit()
-    conn.close()
-    return jsonify({'message': 'Password updated successfully.'})
-
-@app.route('/api/admin/users/<int:user_id>', methods=['DELETE'])
-def delete_user(user_id):
-    if session.get('role') != 'admin':
-        return jsonify({'error': 'Admin privileges required.'}), 403
-
-    conn = get_db()
-    c = conn.cursor()
-    if DATABASE_URL:
-        c.execute("SELECT username FROM users WHERE id = %s", (user_id,))
-    else:
-        c.execute("SELECT username FROM users WHERE id = ?", (user_id,))
-    row = c.fetchone()
-
-    if not row:
+        conn.commit()
         conn.close()
-        return jsonify({'error': 'Account not found.'}), 404
-    if row[0] == session.get('username'):
-        conn.close()
-        return jsonify({'error': 'You cannot delete your own currently logged-in account.'}), 400
+        return jsonify({"message": "Ticket submitted"}), 201
 
-    if DATABASE_URL:
-        c.execute("DELETE FROM users WHERE id = %s", (user_id,))
+    if session.get("role") == "admin":
+        rows = c.execute("SELECT * FROM tickets ORDER BY id DESC").fetchall()
     else:
-        c.execute("DELETE FROM users WHERE id = ?", (user_id,))
-    conn.commit()
+        rows = c.execute(
+            "SELECT * FROM tickets WHERE owner_username = ? ORDER BY id DESC",
+            (session["username"],),
+        ).fetchall()
+
     conn.close()
-    return jsonify({'message': 'Account deleted successfully.'})
+    return jsonify([dict(r) for r in rows])
 
-@app.route('/api/tickets', methods=['GET'])
-def get_tickets():
-    if 'username' not in session:
-        return jsonify({'error': 'Unauthorized'}), 401
 
-    username = session['username']
-    role = session.get('role', 'user')
-
-    conn = get_db()
-    if DATABASE_URL:
-        c = conn.cursor(cursor_factory=RealDictCursor)
-        if role == 'admin':
-            c.execute('SELECT * FROM tickets ORDER BY id DESC')
-        else:
-            c.execute('SELECT * FROM tickets WHERE owner_username = %s ORDER BY id DESC', (username,))
-    else:
-        c = conn.cursor()
-        if role == 'admin':
-            c.execute('SELECT * FROM tickets ORDER BY id DESC')
-        else:
-            c.execute('SELECT * FROM tickets WHERE owner_username = ? ORDER BY id DESC', (username,))
-
-    rows = c.fetchall()
-    conn.close()
-    return jsonify([dict(row) for row in rows])
-
-@app.route('/api/tickets', methods=['POST'])
-def create_ticket():
-    if 'username' not in session:
-        return jsonify({'error': 'Please log in first.'}), 401
-
-    data = request.get_json()
-    owner_username = session['username']
-    name = data.get('name', '').strip()
-    department = data.get('department', 'General').strip()
-    category = data.get('category', 'Other').strip()
-    priority = data.get('priority', 'Medium').strip()
-    description = data.get('description', '').strip()
-    onsite_location = data.get('onsite_location', '').strip()
-
-    if not name or not description:
-        return jsonify({'error': 'Name and description are required.'}), 400
-
-    created_at = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    conn = get_db()
-    c = conn.cursor()
-    if DATABASE_URL:
-        c.execute('''
-            INSERT INTO tickets (owner_username, name, department, category, priority, description, status, admin_reply, onsite_required, onsite_time, onsite_location, created_at)
-            VALUES (%s, %s, %s, %s, %s, %s, 'Open', '', 'No', '', %s, %s)
-        ''', (owner_username, name, department, category, priority, description, onsite_location, created_at))
-    else:
-        c.execute('''
-            INSERT INTO tickets (owner_username, name, department, category, priority, description, status, admin_reply, onsite_required, onsite_time, onsite_location, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, 'Open', '', 'No', '', ?, ?)
-        ''', (owner_username, name, department, category, priority, description, onsite_location, created_at))
-    conn.commit()
-    conn.close()
-    return jsonify({'message': 'Ticket created successfully'}), 201
-
-@app.route('/api/tickets/<int:ticket_id>', methods=['PUT'])
+@app.route("/api/tickets/<int:ticket_id>", methods=["PUT"])
 def update_ticket(ticket_id):
-    if session.get('role') != 'admin':
-        return jsonify({'error': 'Admin privileges required.'}), 403
+    if session.get("role") != "admin":
+        return jsonify({"error": "Admin privileges required"}), 403
 
-    data = request.get_json()
-    new_status = data.get('status', 'Open').strip()
-    admin_reply = data.get('admin_reply', '').strip()
-    onsite_required = data.get('onsite_required', 'No').strip()
-    onsite_time = data.get('onsite_time', '').strip()
-    onsite_location = data.get('onsite_location', '').strip()
+    data = request.get_json() or {}
+    status = data.get("status", "Open")
+    admin_reply = data.get("admin_reply", "")
+    onsite_required = data.get("onsite_required", "No")
+    onsite_time = data.get("onsite_time", "")
+    onsite_location = data.get("onsite_location", "")
 
     conn = get_db()
-    c = conn.cursor()
-    if DATABASE_URL:
-        c.execute('''
-            UPDATE tickets
-            SET status = %s, admin_reply = %s, onsite_required = %s, onsite_time = %s, onsite_location = %s
-            WHERE id = %s
-        ''', (new_status, admin_reply, onsite_required, onsite_time, onsite_location, ticket_id))
-    else:
-        c.execute('''
-            UPDATE tickets
-            SET status = ?, admin_reply = ?, onsite_required = ?, onsite_time = ?, onsite_location = ?
-            WHERE id = ?
-        ''', (new_status, admin_reply, onsite_required, onsite_time, onsite_location, ticket_id))
+    conn.execute(
+        """
+        UPDATE tickets
+        SET status = ?, admin_reply = ?, onsite_required = ?, onsite_time = ?, onsite_location = ?
+        WHERE id = ?
+        """,
+        (status, admin_reply, onsite_required, onsite_time, onsite_location, ticket_id),
+    )
     conn.commit()
     conn.close()
-    return jsonify({'message': 'Ticket updated successfully'})
+    return jsonify({"message": "Ticket updated"})
 
-def get_instant_kb_recommendation(category, description):
-    kb = {
-        "Network / Wi-Fi": (
-            "1. Quick Diagnosis\n"
-            "Likely DNS cache conflict, DHCP IP lease stall, or local Wi-Fi adapter driver glitch.\n\n"
-            "2. Step-by-Step Resolution Checklist\n"
-            "• Toggle Wi-Fi / Airplane mode OFF for 10 seconds, then reconnect.\n"
-            "• Open Command Prompt / Terminal and run: ipconfig /flushdns (Windows) or sudo dscacheutil -flushcache (macOS).\n"
-            "• Forget the Wi-Fi network and re-enter credentials, or test with an Ethernet cable.\n"
-            "• Restart your router / access point if multiple devices are affected.\n\n"
-            "3. Escalation Criteria\n"
-            "Submit a ticket if only your workstation fails to obtain an IP address (onsite port check may be required)."
-        ),
-        "Hardware": (
-            "1. Quick Diagnosis\n"
-            "Peripheral connection drop, power state lockup, or thermal/port hardware fault.\n\n"
-            "2. Step-by-Step Resolution Checklist\n"
-            "• Unplug all external USB hubs, monitors, and power cables; hold the power button for 15 seconds (hard power drain).\n"
-            "• Test the device on a different wall outlet or port to rule out cable/dock failure.\n"
-            "• Check Device Manager / System Information for warning icons on the affected component.\n\n"
-            "3. Escalation Criteria\n"
-            "Submit a ticket with your desk/room location so an IT engineer can schedule an onsite hardware inspection."
-        ),
-        "Software": (
-            "1. Quick Diagnosis\n"
-            "Application cache corruption, hung background process, or pending OS/app version mismatch.\n\n"
-            "2. Step-by-Step Resolution Checklist\n"
-            "• Open Task Manager (Ctrl+Shift+Esc) / Activity Monitor and force-quit all instances of the frozen app.\n"
-            "• Restart the computer to clear locked temporary files and memory leaks.\n"
-            "• Check for pending app or OS updates and clear the application's local cache folder.\n\n"
-            "3. Escalation Criteria\n"
-            "Submit a ticket if reinstallation, license activation, or local administrator elevation is required."
-        ),
-        "Account / Password": (
-            "1. Quick Diagnosis\n"
-            "Credential cache expiration, account lockout after failed attempts, or MFA token sync drift.\n\n"
-            "2. Step-by-Step Resolution Checklist\n"
-            "• Verify Caps Lock is off and test signing in via an Incognito/Private browser window.\n"
-            "• Wait 15 minutes if temporary brute-force lockout was triggered.\n"
-            "• Clear saved passwords in Windows Credential Manager / macOS Keychain.\n\n"
-            "3. Escalation Criteria\n"
-            "Submit a ticket with your username and department so an IT Admin can reset your password or unlock your account."
-        ),
-        "Printer": (
-            "1. Quick Diagnosis\n"
-            "Stalled print spooler queue, offline printer status, or paper/toner sensor fault.\n\n"
-            "2. Step-by-Step Resolution Checklist\n"
-            "• Check the printer LCD screen for paper jam, low toner, or offline warnings.\n"
-            "• Cancel all stuck documents in 'Printers & Scanners' -> 'Open print queue'.\n"
-            "• Restart the printer and verify both PC and printer are on the same office subnet.\n\n"
-            "3. Escalation Criteria\n"
-            "Submit a ticket with the printer location so an IT technician can perform onsite maintenance."
-        )
-    }
-    base = kb.get(category, kb["Software"])
-    return f"[Auto-Matched IT Knowledge Base Solution]\nIssue Summary: {description}\n\n{base}"
 
-@app.route('/api/recommend', methods=['POST'])
-def ai_recommendation():
-    if 'username' not in session:
-        return jsonify({'recommendation': 'Please log in to get AI recommendations.'}), 401
+@app.route("/api/admin/users", methods=["GET"])
+def admin_list_users():
+    if session.get("role") != "admin":
+        return jsonify({"error": "Admin privileges required"}), 403
 
-    data = request.get_json()
-    category = data.get('category', 'General').strip()
-    priority = data.get('priority', 'Medium').strip()
-    department = data.get('department', 'General').strip()
-    description = data.get('description', '').strip()
-
-    if not description:
-        return jsonify({'recommendation': 'Please enter an issue description first.'}), 400
-
-    api_key = os.environ.get("AI_API_KEY")
-    if not api_key:
-        return jsonify({
-            'recommendation': get_instant_kb_recommendation(category, description),
-            'source': 'kb'
-        })
-
-    model_name = os.environ.get("AI_MODEL", "gemini-3.8-flash")
-    sys_prompt = (
-        "You are an automated IT Troubleshooting Recommendation Engine. Given a user's issue category, priority, and description, "
-        "provide a concise, structured self-service recommendation:\n"
-        "1. Quick Diagnosis\n"
-        "2. Step-by-Step Fix to Try Now (3-4 steps)\n"
-        "3. When to Submit a Ticket"
-    )
-    user_prompt = (
-        f"Department: {department}\n"
-        f"Category: {category}\n"
-        f"Priority: {priority}\n"
-        f"Issue Description: {description}"
-    )
-
-    api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-    headers = {
-        "Content-Type": "application/json",
-        "x-goog-api-key": api_key
-    }
-    payload = {
-        "systemInstruction": {"parts": [{"text": sys_prompt}]},
-        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-        "generationConfig": {"temperature": 0.4}
-    }
-
-    try:
-        res = requests.post(api_url, headers=headers, json=payload, timeout=6)
-        if res.ok:
-            rec_text = res.json()['candidates'][0]['content']['parts'][0]['text']
-            return jsonify({'recommendation': rec_text, 'source': 'ai'})
-    except Exception:
-        pass
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT id, username, email, plain_password, role, created_at FROM users ORDER BY id ASC"
+    ).fetchall()
+    conn.close()
 
     return jsonify({
-        'recommendation': get_instant_kb_recommendation(category, description),
-        'source': 'kb'
+        "users": [dict(r) for r in rows],
+        "max_admins": MAX_ADMINS,
+        "max_users": MAX_USERS,
+        "current_username": session.get("username"),
     })
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+
+@app.route("/api/admin/users/<int:user_id>/password", methods=["PUT"])
+def admin_reset_password(user_id):
+    if session.get("role") != "admin":
+        return jsonify({"error": "Admin privileges required"}), 403
+
+    data = request.get_json() or {}
+    new_pw = (data.get("password") or "").strip()
+    if len(new_pw) < 4:
+        return jsonify({"error": "Password must be at least 4 characters."}), 400
+
+    conn = get_db()
+    conn.execute(
+        "UPDATE users SET password_hash = ?, plain_password = ? WHERE id = ?",
+        (generate_password_hash(new_pw), new_pw, user_id),
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({"message": "Password updated"})
+
+
+@app.route("/api/admin/users/<int:user_id>", methods=["DELETE"])
+def admin_delete_user(user_id):
+    if session.get("role") != "admin":
+        return jsonify({"error": "Admin privileges required"}), 403
+
+    conn = get_db()
+    target = conn.execute("SELECT username FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not target:
+        conn.close()
+        return jsonify({"error": "User not found"}), 404
+    if target["username"] == session.get("username"):
+        conn.close()
+        return jsonify({"error": "Cannot delete currently logged-in account."}), 400
+
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"message": "User deleted"})
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
