@@ -96,8 +96,7 @@
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
         }
-        .choice-card-title { font-size: 16px; font-weight: 700; color: #1e3a8a; margin-bottom: 4px; }
-        .choice-card-desc { font-size: 12.5px; color: #64748b; font-weight: 400; }
+        .choice-card-title { font-size: 16px; font-weight: 700; color: #1e3a8a; }
         .choice-arrow { font-size: 18px; font-weight: 700; color: #2563eb; }
 
         .step-top-bar {
@@ -637,18 +636,12 @@
             <p style="font-size: 13.5px; color: #64748b; margin-bottom: 22px;">Please choose an action to continue:</p>
 
             <button type="button" class="choice-card-btn" onclick="goToLogin()">
-                <div>
-                    <div class="choice-card-title">🔑 Sign In</div>
-                    <div class="choice-card-desc">Already have an account? Sign in to your portal.</div>
-                </div>
+                <div class="choice-card-title">🔑 Sign In</div>
                 <span class="choice-arrow">→</span>
             </button>
 
             <button type="button" class="choice-card-btn" onclick="goToRoleSelect()">
-                <div>
-                    <div class="choice-card-title">📝 Create Account</div>
-                    <div class="choice-card-desc">Register a new User or Admin account.</div>
-                </div>
+                <div class="choice-card-title">📝 Create Account</div>
                 <span class="choice-arrow">→</span>
             </button>
         </div>
@@ -682,18 +675,12 @@
             <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Choose which role you would like to register:</p>
 
             <button type="button" class="choice-card-btn" onclick="goToRegisterForm('user')">
-                <div>
-                    <div class="choice-card-title">👤 Register as User</div>
-                    <div class="choice-card-desc">Requires linking your Email address for notifications.</div>
-                </div>
+                <div class="choice-card-title">👤 Register as User</div>
                 <span class="choice-arrow">→</span>
             </button>
 
             <button type="button" class="choice-card-btn" onclick="goToRegisterForm('admin')">
-                <div>
-                    <div class="choice-card-title">🛡️ Register as Admin</div>
-                    <div class="choice-card-desc">No email required · Requires Admin Passcode.</div>
-                </div>
+                <div class="choice-card-title">🛡️ Register as Admin</div>
                 <span class="choice-arrow">→</span>
             </button>
         </div>
@@ -745,7 +732,7 @@
 
             <div id="adminCreateBox" class="hidden">
                 <div style="background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 12.5px; color: #166534; font-weight: 600;">
-                    ✓ Authorization Verified (No Email Required)
+                    ✓ Authorization Verified
                 </div>
                 <div class="form-group">
                     <label>Admin Username *</label>
