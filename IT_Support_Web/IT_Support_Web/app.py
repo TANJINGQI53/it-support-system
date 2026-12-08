@@ -36,6 +36,14 @@ def init_db():
         )
     """)
 
+    # 自动检查并补齐旧数据库缺失的列
+    cursor.execute("PRAGMA table_info(users)")
+    existing_user_cols = [row[1] for row in cursor.fetchall()]
+    if "email" not in existing_user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN email TEXT")
+    if "plain_password" not in existing_user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN plain_password TEXT")
+
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS tickets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,6 +61,18 @@ def init_db():
             created_at TEXT NOT NULL
         )
     """)
+
+    # 自动检查并补齐旧 tickets 表缺失的列
+    cursor.execute("PRAGMA table_info(tickets)")
+    existing_ticket_cols = [row[1] for row in cursor.fetchall()]
+    for col_name, col_def in [
+        ("admin_reply", "TEXT DEFAULT ''"),
+        ("onsite_required", "TEXT DEFAULT 'No'"),
+        ("onsite_time", "TEXT DEFAULT ''"),
+        ("onsite_location", "TEXT DEFAULT ''"),
+    ]:
+        if col_name not in existing_ticket_cols:
+            cursor.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} {col_def}")
 
     conn.commit()
     conn.close()
