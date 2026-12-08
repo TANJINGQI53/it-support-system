@@ -9,7 +9,7 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "it_support_secret_key_2026")
 
 DB_PATH = os.environ.get("DB_PATH", "it_support.db")
-ADMIN_AUTH_CODE = os.environ.get("ADMIN_AUTH_CODE", "ITADMIN2026")
+ADMIN_AUTH_CODE = os.environ.get("ADMIN_AUTH_CODE", "2727")
 MAX_ADMINS = 5
 MAX_USERS = 200
 
