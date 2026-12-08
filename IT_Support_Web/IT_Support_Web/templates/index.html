@@ -23,11 +23,15 @@
             overflow-x: hidden;
         }
 
-        /* 科技网格与动态粒子背景层（仅登录界面显示） */
+        /* 科技网格与动态粒子背景层（彻底穿透鼠标点击，绝不遮挡按钮） */
+        .tech-bg,
+        .tech-bg * {
+            pointer-events: none !important;
+        }
+
         .tech-bg {
             position: fixed;
             inset: 0;
-            pointer-events: none;
             z-index: 0;
             overflow: hidden;
         }
@@ -48,7 +52,6 @@
             position: absolute;
             border-radius: 50%;
             filter: blur(95px);
-            pointer-events: none;
         }
 
         .tech-glow-1 {
@@ -74,10 +77,10 @@
             height: 100%;
         }
 
-        /* 无外边框、直接融入背景的登录入口容器 */
+        /* 无外边框、直接融入背景的登录入口容器（层级拉高确保100%可点击） */
         .borderless-auth-container {
             position: relative;
-            z-index: 1;
+            z-index: 20;
             width: 100%;
             max-width: 420px;
             margin: auto;
@@ -109,7 +112,7 @@
             gap: 14px;
         }
 
-        /* 半透明磨砂玻璃选项按钮（封面三个按钮完全保持统一） */
+        /* 半透明磨砂玻璃选项按钮 */
         .auth-action-btn {
             width: 100%;
             display: flex;
@@ -259,20 +262,20 @@
         .banner-footer { font-size: 12px; color: #64748b; border-top: 1px solid rgba(148, 163, 184, 0.28); padding-top: 16px; }
 
         .password-wrapper { position: relative; }
-        .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 12px; font-weight: 600; color: #64748b; user-select: none; }
+        .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 12px; font-weight: 600; color: #64748b; user-select: none; z-index: 5; }
         .toggle-pw:hover { color: #1e293b; }
         .auth-msg { font-size: 13px; margin-top: 14px; text-align: center; min-height: 18px; font-weight: 600; }
 
-        /* 登录后顶部栏与原有工作台样式（完全保留） */
-        .header { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; padding: 24px; border-radius: 12px; margin: 0 auto 24px; max-width: 1320px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        /* 登录后顶部栏与原有工作台样式 */
+        .header { position: relative; z-index: 10; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; padding: 24px; border-radius: 12px; margin: 0 auto 24px; max-width: 1320px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
         .header h1 { font-size: 24px; margin-bottom: 6px; }
         .header p { font-size: 14px; opacity: 0.9; }
         .user-bar { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.15); padding: 8px 14px; border-radius: 8px; font-size: 14px; }
         .btn-logout { background: #ef4444; padding: 6px 12px; font-size: 13px; }
         .btn-logout:hover { background: #dc2626; }
 
-        /* 通用左侧边栏布局（Admin 与 User 共用） */
-        .workspace-shell { display: grid; grid-template-columns: 235px 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; align-items: start; }
+        /* 通用左侧边栏布局 */
+        .workspace-shell { position: relative; z-index: 10; display: grid; grid-template-columns: 235px 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; align-items: start; }
         @media (max-width: 900px) { .workspace-shell { grid-template-columns: 1fr; } }
         .side-nav { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 8px; }
         .sidebar-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; padding: 4px 12px 8px; }
@@ -774,11 +777,11 @@
     </div>
     <div id="userBar" class="user-bar">
         <span>Signed in as: <strong id="currentUsername"></strong> (<span id="currentRole"></span>)</span>
-        <button class="btn-logout" onclick="logout()">Logout</button>
+        <button type="button" class="btn-logout" onclick="logout()">Logout</button>
     </div>
 </div>
 
-<!-- 登录与注册页面（无外边框、半透明磨砂按钮 + 淡蓝 About 弹窗） -->
+<!-- 登录与注册页面 -->
 <div id="authSection" class="borderless-auth-container">
     <!-- 主入口菜单 -->
     <div id="authMenuView">
@@ -817,7 +820,7 @@
                 <span class="toggle-pw" onclick="togglePassword('loginPass', this)">Show</span>
             </div>
         </div>
-        <button onclick="handleLogin()" style="width: 100%; margin-top: 6px; border-radius: 12px; padding: 14px;">Sign In to Portal</button>
+        <button type="button" onclick="handleLogin()" style="width: 100%; margin-top: 6px; border-radius: 12px; padding: 14px;">Sign In to Portal</button>
         <button type="button" class="auth-secondary-btn" onclick="switchAuthTab('menu')">Back to Menu</button>
     </div>
 
@@ -869,7 +872,7 @@
                 <span class="toggle-pw" onclick="togglePassword('regPass', this)">Show</span>
             </div>
         </div>
-        <button onclick="handleRegister()" style="width: 100%; margin-top: 6px; background: #10b981; border-radius: 12px; padding: 14px;">Register Account</button>
+        <button type="button" onclick="handleRegister()" style="width: 100%; margin-top: 6px; background: #10b981; border-radius: 12px; padding: 14px;">Register Account</button>
         <button type="button" class="auth-secondary-btn" onclick="switchAuthTab('register-select')">Change Account Type</button>
     </div>
 
@@ -896,8 +899,8 @@
 <div id="adminApp" class="workspace-shell hidden">
     <aside class="side-nav">
         <div class="sidebar-title">Admin Navigation</div>
-        <button id="navTickets" class="nav-item active" onclick="switchAdminTab('tickets')"><span>📋 Support Tickets</span></button>
-        <button id="navAccounts" class="nav-item" onclick="switchAdminTab('accounts')"><span>👥 Accounts & Passwords</span></button>
+        <button type="button" id="navTickets" class="nav-item active" onclick="switchAdminTab('tickets')"><span>📋 Support Tickets</span></button>
+        <button type="button" id="navAccounts" class="nav-item" onclick="switchAdminTab('accounts')"><span>👥 Accounts & Passwords</span></button>
     </aside>
 
     <main>
@@ -908,7 +911,7 @@
                     <h2 style="margin-bottom: 4px; border: none;">📋 Support Tickets Overview</h2>
                     <span style="font-size: 13px; color: #64748b;">Click on any <strong>Requester</strong> name to open the resolution & onsite dispatch workspace.</span>
                 </div>
-                <button onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
+                <button type="button" onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
             </div>
 
             <div class="stats-grid">
@@ -1043,7 +1046,7 @@
                     <h2 style="margin-bottom: 4px; border: none;">👥 Registered Accounts & Passwords</h2>
                     <span id="accountCountBadge" style="font-size: 13px; color: #64748b; font-weight: 600;">Admins: 0 | Users: 0</span>
                 </div>
-                <button onclick="loadAccounts()" class="btn-secondary">🔄 Refresh</button>
+                <button type="button" onclick="loadAccounts()" class="btn-secondary">🔄 Refresh</button>
             </div>
             <div style="overflow-x: auto;">
                 <table>
@@ -1068,10 +1071,10 @@
 <div id="userApp" class="workspace-shell hidden">
     <aside class="side-nav">
         <div class="sidebar-title">User Navigation</div>
-        <button id="userNavReport" class="nav-item active" onclick="switchUserTab('report')">
+        <button type="button" id="userNavReport" class="nav-item active" onclick="switchUserTab('report')">
             <span>📝 Report & AI Help</span>
         </button>
-        <button id="userNavMyTickets" class="nav-item" onclick="switchUserTab('mytickets')">
+        <button type="button" id="userNavMyTickets" class="nav-item" onclick="switchUserTab('mytickets')">
             <span>📋 My Support Tickets</span>
             <span id="myTicketCountBadge" class="nav-count">0</span>
         </button>
@@ -1154,8 +1157,8 @@
                     <span style="font-size: 13px; color: #64748b;">Track your submitted tickets, engineer resolution steps, and scheduled onsite visits.</span>
                 </div>
                 <div style="display: flex; gap: 8px;">
-                    <button onclick="switchUserTab('report')" class="btn-ai" style="padding: 7px 14px; font-size: 13px;">+ New Ticket</button>
-                    <button onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
+                    <button type="button" onclick="switchUserTab('report')" class="btn-ai" style="padding: 7px 14px; font-size: 13px;">+ New Ticket</button>
+                    <button type="button" onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
                 </div>
             </div>
             <div style="overflow-x: auto;">
@@ -1229,6 +1232,7 @@
     /* ==================== 小机器人 360° 全方位自由拖拽逻辑 ==================== */
     (function initDraggableRobot() {
         const widget = document.getElementById("draggableRobot");
+        if (!widget) return;
         let isDragging = false;
         let startX = 0, startY = 0;
         let origLeft = 0, origTop = 0;
@@ -1582,24 +1586,32 @@
         const password = document.getElementById("regPass").value.trim();
         const msgEl = document.getElementById("authMsg");
 
-        const res = await fetch("/api/register", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, email, password, role, admin_code })
-        });
-        const data = await res.json();
+        msgEl.style.color = "#2563eb";
+        msgEl.textContent = "Creating account...";
 
-        if (res.ok) {
-            msgEl.style.color = "#16a34a";
-            msgEl.textContent = data.message;
-            document.getElementById("regUser").value = "";
-            document.getElementById("regEmail").value = "";
-            document.getElementById("regAdminCode").value = "";
-            document.getElementById("regPass").value = "";
-            setTimeout(() => switchAuthTab("login"), 1200);
-        } else {
+        try {
+            const res = await fetch("/api/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, email, password, role, admin_code })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                msgEl.style.color = "#16a34a";
+                msgEl.textContent = data.message;
+                document.getElementById("regUser").value = "";
+                document.getElementById("regEmail").value = "";
+                document.getElementById("regAdminCode").value = "";
+                document.getElementById("regPass").value = "";
+                setTimeout(() => switchAuthTab("login"), 1200);
+            } else {
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = data.error || "Registration failed.";
+            }
+        } catch (err) {
             msgEl.style.color = "#dc2626";
-            msgEl.textContent = data.error;
+            msgEl.textContent = "Network error: unable to reach server.";
         }
     }
 
@@ -1608,18 +1620,26 @@
         const password = document.getElementById("loginPass").value.trim();
         const msgEl = document.getElementById("authMsg");
 
-        const res = await fetch("/api/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password })
-        });
-        const data = await res.json();
+        msgEl.style.color = "#2563eb";
+        msgEl.textContent = "Signing in...";
 
-        if (res.ok) {
-            enterApp(data.username, data.role);
-        } else {
+        try {
+            const res = await fetch("/api/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                enterApp(data.username, data.role);
+            } else {
+                msgEl.style.color = "#dc2626";
+                msgEl.textContent = data.error || "Login failed.";
+            }
+        } catch (err) {
             msgEl.style.color = "#dc2626";
-            msgEl.textContent = data.error;
+            msgEl.textContent = "Network error: unable to reach server.";
         }
     }
 
@@ -1666,11 +1686,13 @@
     }
 
     async function initSession() {
-        const res = await fetch("/api/session");
-        const data = await res.json();
-        if (data.logged_in) {
-            enterApp(data.username, data.role);
-        }
+        try {
+            const res = await fetch("/api/session");
+            const data = await res.json();
+            if (data.logged_in) {
+                enterApp(data.username, data.role);
+            }
+        } catch (e) {}
     }
 
     function searchWebSolution() {
@@ -1869,7 +1891,7 @@
             const isSelf = u.username === data.current_username;
             const deleteBtn = isSelf
                 ? `<span style="color: #94a3b8; font-size: 12px;">Current Session</span>`
-                : `<button class="btn-danger" onclick="deleteUserAccount(${u.id}, '${u.username}')">Delete</button>`;
+                : `<button type="button" class="btn-danger" onclick="deleteUserAccount(${u.id}, '${u.username}')">Delete</button>`;
 
             tr.innerHTML = `
                 <td>#${u.id}</td>
@@ -1878,10 +1900,10 @@
                 <td>${u.email || "-"}</td>
                 <td>
                     <span id="pw_${u.id}" data-shown="0" style="font-family: monospace; margin-right: 8px;">••••••••</span>
-                    <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="toggleTablePassword('pw_${u.id}', this, '${safePw}')">Show</button>
+                    <button type="button" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="toggleTablePassword('pw_${u.id}', this, '${safePw}')">Show</button>
                 </td>
                 <td style="white-space: nowrap;">
-                    <button class="btn-progress" onclick="resetAccountPassword(${u.id}, '${u.username}')">Reset PW</button>
+                    <button type="button" class="btn-progress" onclick="resetAccountPassword(${u.id}, '${u.username}')">Reset PW</button>
                     ${deleteBtn}
                 </td>
             `;
