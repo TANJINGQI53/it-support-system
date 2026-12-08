@@ -29,10 +29,10 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE NOT NULL,
             email TEXT,
-            password_hash TEXT NOT NULL,
+            password_hash TEXT NOT NULL DEFAULT '',
             plain_password TEXT,
             role TEXT NOT NULL DEFAULT 'user',
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL DEFAULT ''
         )
     """)
 
@@ -41,6 +41,7 @@ def init_db():
     user_cols = [row[1] for row in cursor.fetchall()]
     for col_name, col_def in [
         ("email", "TEXT DEFAULT ''"),
+        ("password_hash", "TEXT NOT NULL DEFAULT ''"),
         ("plain_password", "TEXT DEFAULT ''"),
         ("role", "TEXT NOT NULL DEFAULT 'user'"),
         ("created_at", "TEXT DEFAULT ''"),
@@ -48,10 +49,20 @@ def init_db():
         if col_name not in user_cols:
             cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
 
+    # 如果旧表之前叫 password 列，顺便把旧数据迁移到 password_hash 和 plain_password
+    if "password" in user_cols:
+        cursor.execute("SELECT id, password, password_hash FROM users")
+        for row in cursor.fetchall():
+            if row["password"] and not row["password_hash"]:
+                cursor.execute(
+                    "UPDATE users SET password_hash = ?, plain_password = ? WHERE id = ?",
+                    (generate_password_hash(row["password"]), row["password"], row["id"])
+                )
+
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS tickets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            owner_username TEXT NOT NULL,
+            owner_username TEXT NOT NULL DEFAULT '',
             name TEXT NOT NULL,
             department TEXT NOT NULL,
             category TEXT NOT NULL,
@@ -62,7 +73,7 @@ def init_db():
             onsite_required TEXT DEFAULT 'No',
             onsite_time TEXT DEFAULT '',
             onsite_location TEXT DEFAULT '',
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL DEFAULT ''
         )
     """)
 
