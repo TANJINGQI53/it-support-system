@@ -36,13 +36,17 @@ def init_db():
         )
     """)
 
-    # 自动检查并补齐旧数据库缺失的列
+    # 自动补齐旧数据库 users 表中可能缺失的所有字段
     cursor.execute("PRAGMA table_info(users)")
-    existing_user_cols = [row[1] for row in cursor.fetchall()]
-    if "email" not in existing_user_cols:
-        cursor.execute("ALTER TABLE users ADD COLUMN email TEXT")
-    if "plain_password" not in existing_user_cols:
-        cursor.execute("ALTER TABLE users ADD COLUMN plain_password TEXT")
+    user_cols = [row[1] for row in cursor.fetchall()]
+    for col_name, col_def in [
+        ("email", "TEXT DEFAULT ''"),
+        ("plain_password", "TEXT DEFAULT ''"),
+        ("role", "TEXT NOT NULL DEFAULT 'user'"),
+        ("created_at", "TEXT DEFAULT ''"),
+    ]:
+        if col_name not in user_cols:
+            cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS tickets (
@@ -62,16 +66,18 @@ def init_db():
         )
     """)
 
-    # 自动检查并补齐旧 tickets 表缺失的列
+    # 自动补齐旧数据库 tickets 表中可能缺失的所有字段
     cursor.execute("PRAGMA table_info(tickets)")
-    existing_ticket_cols = [row[1] for row in cursor.fetchall()]
+    ticket_cols = [row[1] for row in cursor.fetchall()]
     for col_name, col_def in [
+        ("owner_username", "TEXT DEFAULT ''"),
         ("admin_reply", "TEXT DEFAULT ''"),
         ("onsite_required", "TEXT DEFAULT 'No'"),
         ("onsite_time", "TEXT DEFAULT ''"),
         ("onsite_location", "TEXT DEFAULT ''"),
+        ("created_at", "TEXT DEFAULT ''"),
     ]:
-        if col_name not in existing_ticket_cols:
+        if col_name not in ticket_cols:
             cursor.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} {col_def}")
 
     conn.commit()
@@ -117,81 +123,88 @@ def check_session():
 
 @app.route("/api/register", methods=["POST"])
 def register():
-    data = request.get_json() or {}
-    username = data.get("username", "").strip()
-    email = data.get("email", "").strip()
-    password = data.get("password", "").strip()
-    role = data.get("role", "user").strip().lower()
-    admin_code = data.get("admin_code", "").strip()
-
-    if role not in ("user", "admin"):
-        return jsonify({"error": "Invalid account role."}), 400
-    if len(username) < 3:
-        return jsonify({"error": "Username must be at least 3 characters."}), 400
-    if len(password) < 4:
-        return jsonify({"error": "Password must be at least 4 characters."}), 400
-
-    if role == "admin":
-        if admin_code != ADMIN_AUTH_CODE:
-            return jsonify({"error": "Invalid Admin Authorization Code."}), 403
-    else:
-        if not email or "@" not in email:
-            return jsonify({"error": "Please enter a valid email address."}), 400
-
-    conn = get_db()
-    cursor = conn.cursor()
-
-    cursor.execute("SELECT COUNT(*) FROM users WHERE role = ?", (role,))
-    current_count = cursor.fetchone()[0]
-    if role == "admin" and current_count >= MAX_ADMINS:
-        conn.close()
-        return jsonify({"error": f"Maximum limit of {MAX_ADMINS} admin accounts reached."}), 400
-    if role == "user" and current_count >= MAX_USERS:
-        conn.close()
-        return jsonify({"error": f"Maximum limit of {MAX_USERS} user accounts reached."}), 400
-
     try:
-        cursor.execute(
-            "INSERT INTO users (username, email, password_hash, plain_password, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                username,
-                email if role == "user" else "",
-                generate_password_hash(password),
-                password,
-                role,
-                datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            )
-        )
-        conn.commit()
-    except sqlite3.IntegrityError:
-        conn.close()
-        return jsonify({"error": "Username already exists."}), 409
+        init_db()
+        data = request.get_json(silent=True) or {}
+        username = data.get("username", "").strip()
+        email = data.get("email", "").strip()
+        password = data.get("password", "").strip()
+        role = data.get("role", "user").strip().lower()
+        admin_code = data.get("admin_code", "").strip()
 
-    conn.close()
-    return jsonify({"message": "Account created successfully! Please sign in."}), 201
+        if role not in ("user", "admin"):
+            return jsonify({"error": "Invalid account role."}), 400
+        if len(username) < 3:
+            return jsonify({"error": "Username must be at least 3 characters."}), 400
+        if len(password) < 4:
+            return jsonify({"error": "Password must be at least 4 characters."}), 400
+
+        if role == "admin":
+            if admin_code != ADMIN_AUTH_CODE:
+                return jsonify({"error": "Invalid Admin Authorization Code."}), 403
+        else:
+            if not email or "@" not in email:
+                return jsonify({"error": "Please enter a valid email address."}), 400
+
+        conn = get_db()
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT COUNT(*) FROM users WHERE role = ?", (role,))
+        current_count = cursor.fetchone()[0]
+        if role == "admin" and current_count >= MAX_ADMINS:
+            conn.close()
+            return jsonify({"error": f"Maximum limit of {MAX_ADMINS} admin accounts reached."}), 400
+        if role == "user" and current_count >= MAX_USERS:
+            conn.close()
+            return jsonify({"error": f"Maximum limit of {MAX_USERS} user accounts reached."}), 400
+
+        try:
+            cursor.execute(
+                "INSERT INTO users (username, email, password_hash, plain_password, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    username,
+                    email if role == "user" else "",
+                    generate_password_hash(password),
+                    password,
+                    role,
+                    datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                )
+            )
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.close()
+            return jsonify({"error": "Username already exists."}), 409
+
+        conn.close()
+        return jsonify({"message": "Account created successfully! Please sign in."}), 201
+    except Exception as e:
+        return jsonify({"error": f"Server error: {str(e)}"}), 500
 
 
 @app.route("/api/login", methods=["POST"])
 def login():
-    data = request.get_json() or {}
-    username = data.get("username", "").strip()
-    password = data.get("password", "").strip()
+    try:
+        data = request.get_json(silent=True) or {}
+        username = data.get("username", "").strip()
+        password = data.get("password", "").strip()
 
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
-    user = cursor.fetchone()
-    conn.close()
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
+        user = cursor.fetchone()
+        conn.close()
 
-    if not user or not check_password_hash(user["password_hash"], password):
-        return jsonify({"error": "Invalid username or password."}), 401
+        if not user or not check_password_hash(user["password_hash"], password):
+            return jsonify({"error": "Invalid username or password."}), 401
 
-    session["username"] = user["username"]
-    session["role"] = user["role"]
-    return jsonify({
-        "username": user["username"],
-        "role": user["role"]
-    })
+        session["username"] = user["username"]
+        session["role"] = user["role"]
+        return jsonify({
+            "username": user["username"],
+            "role": user["role"]
+        })
+    except Exception as e:
+        return jsonify({"error": f"Server error: {str(e)}"}), 500
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -203,7 +216,7 @@ def logout():
 @app.route("/api/recommend", methods=["POST"])
 @login_required
 def recommend():
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     category = data.get("category", "")
     description = data.get("description", "").lower()
 
@@ -264,7 +277,7 @@ def get_tickets():
 @app.route("/api/tickets", methods=["POST"])
 @login_required
 def create_ticket():
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     name = data.get("name", "").strip()
     department = data.get("department", "").strip()
     category = data.get("category", "").strip()
@@ -299,7 +312,7 @@ def create_ticket():
 @app.route("/api/tickets/<int:ticket_id>", methods=["PUT"])
 @admin_required
 def update_ticket(ticket_id):
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     status = data.get("status", "Open")
     admin_reply = data.get("admin_reply", "")
     onsite_required = data.get("onsite_required", "No")
@@ -340,7 +353,7 @@ def admin_get_users():
 @app.route("/api/admin/users/<int:user_id>/password", methods=["PUT"])
 @admin_required
 def admin_reset_password(user_id):
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     new_pw = data.get("password", "").strip()
     if len(new_pw) < 4:
         return jsonify({"error": "Password must be at least 4 characters."}), 400
