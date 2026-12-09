@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import requests
 from datetime import datetime
 from functools import wraps
 from flask import Flask, render_template, request, jsonify, session
@@ -10,6 +11,11 @@ app.secret_key = os.environ.get("SECRET_KEY", "it_support_secret_key_2026")
 
 DB_PATH = os.environ.get("DB_PATH", "it_support.db")
 ADMIN_AUTH_CODE = os.environ.get("ADMIN_AUTH_CODE", "2727")
+
+# 读取 Render 环境变量中的 Brevo 发信配置
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+BREVO_SENDER = os.environ.get("BREVO_SENDER", "").strip()
+
 MAX_ADMINS = 5
 MAX_USERS = 200
 
@@ -18,6 +24,37 @@ def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def send_email_notification(to_email, subject, html_body):
+    if not to_email or "@" not in to_email:
+        return False, "Invalid recipient email"
+    if not BREVO_API_KEY:
+        return False, "BREVO_API_KEY is missing in Render Environment"
+    if not BREVO_SENDER:
+        return False, "BREVO_SENDER is missing in Render Environment"
+
+    try:
+        resp = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "api-key": BREVO_API_KEY,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            json={
+                "sender": {"name": "IT Service Desk", "email": BREVO_SENDER},
+                "to": [{"email": to_email}],
+                "subject": subject,
+                "htmlContent": html_body,
+            },
+            timeout=10,
+        )
+        if resp.status_code in (200, 201, 202):
+            return True, "Sent via Brevo"
+        return False, f"Brevo error ({resp.status_code}): {resp.text}"
+    except Exception as e:
+        return False, f"Brevo request failed: {str(e)}"
 
 
 def init_db():
@@ -187,7 +224,30 @@ def register():
             return jsonify({"error": "Username already exists."}), 409
 
         conn.close()
-        return jsonify({"message": "Account created successfully! Please sign in."}), 201
+
+        # 普通用户注册成功后发送欢迎确认邮件
+        if role == "user" and email:
+            welcome_html = f"""
+            <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b;">
+                <h2 style="color: #1d4ed8;">Welcome to IT Service Desk Portal!</h2>
+                <p>Hi <strong>{username}</strong>,</p>
+                <p>Your user account has been successfully created and linked to <strong>{email}</strong>.</p>
+                <p>You can now sign in to get instant AI troubleshooting recommendations or submit support tickets to our IT engineering team.</p>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;">
+                <p style="font-size: 12px; color: #64748b;">IT Support Ticketing System</p>
+            </div>
+            """
+            ok, detail = send_email_notification(
+                email,
+                "Welcome to IT Service Desk — Registration Successful",
+                welcome_html
+            )
+            if ok:
+                return jsonify({"message": f"Account created & welcome email sent to {email}!"}), 201
+            else:
+                return jsonify({"message": f"Account created, but email failed: {detail}"}), 201
+
+        return jsonify({"message": "Admin account created successfully! Please sign in."}), 201
     except Exception as e:
         return jsonify({"error": f"Server error: {str(e)}"}), 500
 
@@ -341,7 +401,37 @@ def update_ticket(ticket_id):
         (status, admin_reply, onsite_required, onsite_time, onsite_location, ticket_id)
     )
     conn.commit()
+
+    # 管理员更新工单状态/回复/上门时间后，自动给用户发送邮件通知
+    cursor.execute("""
+        SELECT t.id, t.name, t.category, t.owner_username, u.email
+        FROM tickets t
+        LEFT JOIN users u ON t.owner_username = u.username
+        WHERE t.id = ?
+    """, (ticket_id,))
+    info = cursor.fetchone()
     conn.close()
+
+    if info and info["email"]:
+        onsite_info = (
+            f"<p><strong>Onsite Visit:</strong> {onsite_required} ({onsite_time or 'TBD'} @ {onsite_location or 'TBD'})</p>"
+            if onsite_required != "No" else ""
+        )
+        html_content = f"""
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b;">
+            <h2 style="color: #1d4ed8;">IT Support Ticket #{info['id']} Updated</h2>
+            <p>Hi <strong>{info['name']}</strong>, your support ticket (<strong>{info['category']}</strong>) has been updated.</p>
+            <p><strong>Status:</strong> {status}</p>
+            <p><strong>Engineer Resolution / Reply:</strong><br>{admin_reply or 'No additional notes.'}</p>
+            {onsite_info}
+        </div>
+        """
+        send_email_notification(
+            info["email"],
+            f"[Ticket #{info['id']}] Status Updated: {status}",
+            html_content
+        )
+
     return jsonify({"message": "Ticket updated"})
 
 
