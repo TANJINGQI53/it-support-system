@@ -946,7 +946,7 @@
     <aside class="side-nav">
         <div class="sidebar-title">Admin Navigation</div>
         <button type="button" id="navTickets" class="nav-item active" onclick="switchAdminTab('tickets')"><span>📋 Support Tickets</span></button>
-        <button type="button" id="navAccounts" class="nav-item" onclick="switchAdminTab('accounts')"><span>👥 Accounts & Passwords</span></button>
+        <button type="button" id="navAccounts" class="nav-item" onclick="switchAdminTab('accounts')"><span>👥 Accounts &amp; Passwords</span></button>
     </aside>
 
     <main>
@@ -1007,6 +1007,7 @@
                             <th>Issue Description</th>
                             <th>Walk-in Appointment</th>
                             <th>Status &amp; Handled Time</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="adminTicketTableBody"></tbody>
@@ -1022,7 +1023,10 @@
                     <span id="detailSubtitle" style="font-size: 13px; color: #64748b;">Submitted on ...</span>
                     <div id="detailHandledTime" class="handled-tag">Not handled by admin yet</div>
                 </div>
-                <button type="button" class="btn-secondary" onclick="backToTicketsList()">Back to Tickets List</button>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <button type="button" class="btn-danger" style="padding: 8px 14px; font-size: 13px;" onclick="deleteActiveDetailTicket()">🗑️ Delete Ticket</button>
+                    <button type="button" class="btn-secondary" onclick="backToTicketsList()">Back to Tickets List</button>
+                </div>
             </div>
 
             <div class="detail-meta-grid">
@@ -1230,6 +1234,7 @@
                             <th>Walk-in Appointment</th>
                             <th>Resolution Method / Reply</th>
                             <th>Status &amp; Handled Time</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="userTicketTableBody"></tbody>
@@ -1667,7 +1672,6 @@
         document.getElementById("detailPriorityStatus").innerHTML = `${ticket.priority} &nbsp; ${statusBadgeHtml(ticket.status)}`;
         document.getElementById("detailDescription").textContent = ticket.description;
 
-        // 兼容旧值映射
         let walkinVal = ticket.onsite_required || "No";
         if (walkinVal === "Scheduled") walkinVal = "Drop-off Scheduled";
         if (walkinVal === "Completed") walkinVal = "Picked Up & Completed";
@@ -1686,6 +1690,30 @@
         document.getElementById("adminTicketDetailView").classList.add("hidden");
         document.getElementById("adminTicketsView").classList.remove("hidden");
         loadTickets();
+    }
+
+    async function deleteTicketById(ticketId, returnToList = false) {
+        if (!confirm(`Are you sure you want to delete Ticket #${ticketId}? This action cannot be undone.`)) return;
+        try {
+            const res = await fetch(`/api/tickets/${ticketId}`, { method: "DELETE" });
+            const data = await res.json();
+            if (res.ok) {
+                if (returnToList) {
+                    backToTicketsList();
+                } else {
+                    await loadTickets();
+                }
+            } else {
+                alert(data.error || "Failed to delete ticket.");
+            }
+        } catch (err) {
+            alert("Network error while deleting ticket.");
+        }
+    }
+
+    function deleteActiveDetailTicket() {
+        if (!activeDetailTicketId) return;
+        deleteTicketById(activeDetailTicketId, true);
     }
 
     async function saveTicketDetail() {
@@ -1975,6 +2003,9 @@
                 <td style="max-width: 280px;">${t.description}<div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Created: ${t.created_at}</div></td>
                 <td>${walkinBadge}</td>
                 <td>${statusBadgeHtml(t.status)}${handledInfo}</td>
+                <td style="white-space: nowrap;">
+                    <button type="button" class="btn-danger" onclick="deleteTicketById(${t.id}, false)">Delete</button>
+                </td>
             `;
             tbody.appendChild(tr);
         });
@@ -2021,6 +2052,9 @@
                     <td>${walkinHtml}</td>
                     <td>${replyHtml}</td>
                     <td>${statusBadgeHtml(t.status)}${handledHtml}</td>
+                    <td style="white-space: nowrap;">
+                        <button type="button" class="btn-danger" onclick="deleteTicketById(${t.id}, false)">Delete</button>
+                    </td>
                 `;
                 tbody.appendChild(tr);
             });
