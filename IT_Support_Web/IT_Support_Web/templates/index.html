@@ -955,7 +955,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <div>
                     <h2 style="margin-bottom: 4px; border: none;">📋 Support Tickets Overview</h2>
-                    <span style="font-size: 13px; color: #64748b;">Click on any <strong>Requester</strong> name to write resolution instructions or schedule a walk-in drop-off appointment.</span>
+                    <span style="font-size: 13px; color: #64748b;">Click on any <strong>Requester</strong> name to write resolution instructions or notify them for a walk-in visit.</span>
                 </div>
                 <button type="button" onclick="loadTickets()" class="btn-secondary">🔄 Refresh</button>
             </div>
@@ -1015,7 +1015,7 @@
             </div>
         </div>
 
-        <!-- 二级页面：点击 Requester 后进入的工单详情、解决方法填写与用户上门送修预约页 -->
+        <!-- 二级页面：点击 Requester 后进入的工单详情、解决方法填写与用户上门预约页 -->
         <div id="adminTicketDetailView" class="card hidden">
             <div class="detail-header">
                 <div>
@@ -1050,13 +1050,13 @@
 
             <div class="onsite-panel">
                 <strong style="font-size: 14px; color: #0369a1;">🏢 Walk-in / Drop-off Appointment Schedule</strong>
-                <p style="font-size: 12.5px; color: #475569; margin-top: 2px;">Schedule an in-person drop-off time and IT service counter location for the user to bring their device.</p>
+                <p style="font-size: 12.5px; color: #475569; margin-top: 2px;">Notify the user to visit the IT service counter and set the appointment time and location.</p>
                 <div class="onsite-grid">
                     <div>
                         <label>In-Person Drop-off Required?</label>
                         <select id="detailOnsiteRequired" onchange="handleWalkinSelectChange()">
                             <option value="No">No (Remote Resolution)</option>
-                            <option value="Drop-off Scheduled">Yes - Drop-off Scheduled</option>
+                            <option value="Walk-in Notified">Yes - Walk-in Notified</option>
                             <option value="Device Received">Yes - Device Received</option>
                             <option value="Picked Up & Completed">Yes - Picked Up &amp; Completed</option>
                         </select>
@@ -1213,7 +1213,7 @@
             </div>
         </div>
 
-        <!-- 用户第 2 页：查看自己提交过的工单、工程师回复与用户上门送修预约 -->
+        <!-- 用户第 2 页：查看自己提交过的工单、工程师回复与用户上门预约 -->
         <div id="userMyTicketsView" class="card hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                 <div>
@@ -1611,7 +1611,7 @@
 
         if (autoUpdateStatus) {
             const statusSelect = document.getElementById("detailStatusSelect");
-            if ((val === "Drop-off Scheduled" || val === "Device Received") && statusSelect.value === "Open") {
+            if ((val === "Walk-in Notified" || val === "Device Received") && statusSelect.value === "Open") {
                 statusSelect.value = "In Progress";
             } else if (val === "Picked Up & Completed") {
                 statusSelect.value = "Resolved";
@@ -1680,7 +1680,7 @@
         document.getElementById("detailDescription").textContent = ticket.description;
 
         let walkinVal = ticket.onsite_required || "No";
-        if (walkinVal === "Scheduled") walkinVal = "Drop-off Scheduled";
+        if (walkinVal === "Scheduled" || walkinVal === "Drop-off Scheduled") walkinVal = "Walk-in Notified";
         if (walkinVal === "Completed") walkinVal = "Picked Up & Completed";
 
         document.getElementById("detailOnsiteRequired").value = walkinVal;
@@ -1866,7 +1866,7 @@
         if (role === "admin") {
             document.getElementById("userApp").classList.add("hidden");
             document.getElementById("adminApp").classList.remove("hidden");
-            document.getElementById("headerSubtitle").textContent = "Admin Console: Click any requester to write resolution instructions, schedule walk-in drop-off appointments, and manage accounts.";
+            document.getElementById("headerSubtitle").textContent = "Admin Console: Click any requester to write resolution instructions, notify walk-in visits, and manage accounts.";
             switchAdminTab("tickets");
         } else {
             document.getElementById("adminApp").classList.add("hidden");
