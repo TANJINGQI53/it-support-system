@@ -526,6 +526,27 @@ def update_ticket(ticket_id):
     })
 
 
+@app.route("/api/tickets/<int:ticket_id>", methods=["DELETE"])
+@login_required
+def delete_ticket(ticket_id):
+    db = get_db()
+    db.execute("SELECT id, owner_username FROM tickets WHERE id = ?", (ticket_id,))
+    ticket = db.fetchone()
+
+    if not ticket:
+        db.close()
+        return jsonify({"error": "Ticket not found."}), 404
+
+    if session.get("role") != "admin" and ticket["owner_username"] != session.get("username"):
+        db.close()
+        return jsonify({"error": "Permission denied: you can only delete your own tickets."}), 403
+
+    db.execute("DELETE FROM tickets WHERE id = ?", (ticket_id,))
+    db.commit()
+    db.close()
+    return jsonify({"message": f"Ticket #{ticket_id} deleted successfully."})
+
+
 @app.route("/api/admin/users", methods=["GET"])
 @admin_required
 def admin_get_users():
