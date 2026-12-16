@@ -1,6 +1,8 @@
 import os
 import sqlite3
 import requests
+import psycopg2
+from psycopg2.extras import RealDictCursor
 from datetime import datetime
 from functools import wraps
 from flask import Flask, render_template, request, jsonify, session
@@ -9,21 +11,53 @@ from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "it_support_secret_key_2026")
 
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 DB_PATH = os.environ.get("DB_PATH", "it_support.db")
 ADMIN_AUTH_CODE = os.environ.get("ADMIN_AUTH_CODE", "2727")
 
-# 读取 Render 环境变量中的 Brevo 发信配置
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 BREVO_SENDER = os.environ.get("BREVO_SENDER", "").strip()
 
 MAX_ADMINS = 3
 MAX_USERS = 100
 
+USE_POSTGRES = DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")
+
+
+class DBConnection:
+    """统一封装 PostgreSQL (Neon) 与本地 SQLite，确保更新代码后数据永久保留"""
+    def __init__(self):
+        if USE_POSTGRES:
+            db_url = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+            self.conn = psycopg2.connect(db_url, cursor_factory=RealDictCursor)
+            self.cursor = self.conn.cursor()
+        else:
+            self.conn = sqlite3.connect(DB_PATH)
+            self.conn.row_factory = sqlite3.Row
+            self.cursor = self.conn.cursor()
+
+    def execute(self, query, params=()):
+        if USE_POSTGRES:
+            query = query.replace("?", "%s")
+        self.cursor.execute(query, params)
+        return self.cursor
+
+    def fetchone(self):
+        return self.cursor.fetchone()
+
+    def fetchall(self):
+        return self.cursor.fetchall()
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        self.cursor.close()
+        self.conn.close()
+
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return DBConnection()
 
 
 def send_email_notification(to_email, subject, html_body):
@@ -58,78 +92,110 @@ def send_email_notification(to_email, subject, html_body):
 
 
 def init_db():
-    conn = get_db()
-    cursor = conn.cursor()
+    db = get_db()
+    if USE_POSTGRES:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                username TEXT UNIQUE NOT NULL,
+                email TEXT DEFAULT '',
+                password_hash TEXT NOT NULL DEFAULT '',
+                plain_password TEXT DEFAULT '',
+                role TEXT NOT NULL DEFAULT 'user',
+                created_at TEXT NOT NULL DEFAULT ''
+            )
+        """)
+        for col_name, col_def in [
+            ("email", "TEXT DEFAULT ''"),
+            ("password_hash", "TEXT NOT NULL DEFAULT ''"),
+            ("plain_password", "TEXT DEFAULT ''"),
+            ("role", "TEXT NOT NULL DEFAULT 'user'"),
+            ("created_at", "TEXT DEFAULT ''"),
+        ]:
+            db.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            email TEXT,
-            password_hash TEXT NOT NULL DEFAULT '',
-            plain_password TEXT,
-            role TEXT NOT NULL DEFAULT 'user',
-            created_at TEXT NOT NULL DEFAULT ''
-        )
-    """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS tickets (
+                id SERIAL PRIMARY KEY,
+                owner_username TEXT NOT NULL DEFAULT '',
+                name TEXT NOT NULL,
+                department TEXT NOT NULL,
+                category TEXT NOT NULL,
+                priority TEXT NOT NULL,
+                description TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'Open',
+                admin_reply TEXT DEFAULT '',
+                onsite_required TEXT DEFAULT 'No',
+                onsite_time TEXT DEFAULT '',
+                onsite_location TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT ''
+            )
+        """)
+        for col_name, col_def in [
+            ("owner_username", "TEXT DEFAULT ''"),
+            ("admin_reply", "TEXT DEFAULT ''"),
+            ("onsite_required", "TEXT DEFAULT 'No'"),
+            ("onsite_time", "TEXT DEFAULT ''"),
+            ("onsite_location", "TEXT DEFAULT ''"),
+            ("created_at", "TEXT DEFAULT ''"),
+        ]:
+            db.execute(f"ALTER TABLE tickets ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
+    else:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                email TEXT,
+                password_hash TEXT NOT NULL DEFAULT '',
+                plain_password TEXT,
+                role TEXT NOT NULL DEFAULT 'user',
+                created_at TEXT NOT NULL DEFAULT ''
+            )
+        """)
+        db.execute("PRAGMA table_info(users)")
+        user_cols = [row["name"] for row in db.fetchall()]
+        for col_name, col_def in [
+            ("email", "TEXT DEFAULT ''"),
+            ("password_hash", "TEXT NOT NULL DEFAULT ''"),
+            ("plain_password", "TEXT DEFAULT ''"),
+            ("role", "TEXT NOT NULL DEFAULT 'user'"),
+            ("created_at", "TEXT DEFAULT ''"),
+        ]:
+            if col_name not in user_cols:
+                db.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
 
-    # 自动补齐旧数据库 users 表中可能缺失的所有字段
-    cursor.execute("PRAGMA table_info(users)")
-    user_cols = [row[1] for row in cursor.fetchall()]
-    for col_name, col_def in [
-        ("email", "TEXT DEFAULT ''"),
-        ("password_hash", "TEXT NOT NULL DEFAULT ''"),
-        ("plain_password", "TEXT DEFAULT ''"),
-        ("role", "TEXT NOT NULL DEFAULT 'user'"),
-        ("created_at", "TEXT DEFAULT ''"),
-    ]:
-        if col_name not in user_cols:
-            cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS tickets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_username TEXT NOT NULL DEFAULT '',
+                name TEXT NOT NULL,
+                department TEXT NOT NULL,
+                category TEXT NOT NULL,
+                priority TEXT NOT NULL,
+                description TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'Open',
+                admin_reply TEXT DEFAULT '',
+                onsite_required TEXT DEFAULT 'No',
+                onsite_time TEXT DEFAULT '',
+                onsite_location TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT ''
+            )
+        """)
+        db.execute("PRAGMA table_info(tickets)")
+        ticket_cols = [row["name"] for row in db.fetchall()]
+        for col_name, col_def in [
+            ("owner_username", "TEXT DEFAULT ''"),
+            ("admin_reply", "TEXT DEFAULT ''"),
+            ("onsite_required", "TEXT DEFAULT 'No'"),
+            ("onsite_time", "TEXT DEFAULT ''"),
+            ("onsite_location", "TEXT DEFAULT ''"),
+            ("created_at", "TEXT DEFAULT ''"),
+        ]:
+            if col_name not in ticket_cols:
+                db.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} {col_def}")
 
-    # 如果旧表之前叫 password 列，顺便把旧数据迁移到 password_hash 和 plain_password
-    if "password" in user_cols:
-        cursor.execute("SELECT id, password, password_hash FROM users")
-        for row in cursor.fetchall():
-            if row["password"] and not row["password_hash"]:
-                cursor.execute(
-                    "UPDATE users SET password_hash = ?, plain_password = ? WHERE id = ?",
-                    (generate_password_hash(row["password"]), row["password"], row["id"])
-                )
-
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS tickets (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            owner_username TEXT NOT NULL DEFAULT '',
-            name TEXT NOT NULL,
-            department TEXT NOT NULL,
-            category TEXT NOT NULL,
-            priority TEXT NOT NULL,
-            description TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'Open',
-            admin_reply TEXT DEFAULT '',
-            onsite_required TEXT DEFAULT 'No',
-            onsite_time TEXT DEFAULT '',
-            onsite_location TEXT DEFAULT '',
-            created_at TEXT NOT NULL DEFAULT ''
-        )
-    """)
-
-    # 自动补齐旧数据库 tickets 表中可能缺失的所有字段
-    cursor.execute("PRAGMA table_info(tickets)")
-    ticket_cols = [row[1] for row in cursor.fetchall()]
-    for col_name, col_def in [
-        ("owner_username", "TEXT DEFAULT ''"),
-        ("admin_reply", "TEXT DEFAULT ''"),
-        ("onsite_required", "TEXT DEFAULT 'No'"),
-        ("onsite_time", "TEXT DEFAULT ''"),
-        ("onsite_location", "TEXT DEFAULT ''"),
-        ("created_at", "TEXT DEFAULT ''"),
-    ]:
-        if col_name not in ticket_cols:
-            cursor.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} {col_def}")
-
-    conn.commit()
-    conn.close()
+    db.commit()
+    db.close()
 
 
 init_db()
@@ -194,38 +260,37 @@ def register():
             if not email or "@" not in email:
                 return jsonify({"error": "Please enter a valid email address."}), 400
 
-        conn = get_db()
-        cursor = conn.cursor()
+        db = get_db()
+        db.execute("SELECT COUNT(*) AS cnt FROM users WHERE role = ?", (role,))
+        row = db.fetchone()
+        current_count = row["cnt"] if row else 0
 
-        cursor.execute("SELECT COUNT(*) FROM users WHERE role = ?", (role,))
-        current_count = cursor.fetchone()[0]
         if role == "admin" and current_count >= MAX_ADMINS:
-            conn.close()
+            db.close()
             return jsonify({"error": f"Maximum limit of {MAX_ADMINS} admin accounts reached."}), 400
         if role == "user" and current_count >= MAX_USERS:
-            conn.close()
+            db.close()
             return jsonify({"error": f"Maximum limit of {MAX_USERS} user accounts reached."}), 400
 
-        try:
-            cursor.execute(
-                "INSERT INTO users (username, email, password_hash, plain_password, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    username,
-                    email if role == "user" else "",
-                    generate_password_hash(password),
-                    password,
-                    role,
-                    datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                )
-            )
-            conn.commit()
-        except sqlite3.IntegrityError:
-            conn.close()
+        db.execute("SELECT id FROM users WHERE username = ?", (username,))
+        if db.fetchone():
+            db.close()
             return jsonify({"error": "Username already exists."}), 409
 
-        conn.close()
+        db.execute(
+            "INSERT INTO users (username, email, password_hash, plain_password, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                username,
+                email if role == "user" else "",
+                generate_password_hash(password),
+                password,
+                role,
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            )
+        )
+        db.commit()
+        db.close()
 
-        # 普通用户注册成功后发送欢迎确认邮件
         if role == "user" and email:
             welcome_html = f"""
             <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b;">
@@ -259,11 +324,10 @@ def login():
         username = data.get("username", "").strip()
         password = data.get("password", "").strip()
 
-        conn = get_db()
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
-        user = cursor.fetchone()
-        conn.close()
+        db = get_db()
+        db.execute("SELECT * FROM users WHERE username = ?", (username,))
+        user = db.fetchone()
+        db.close()
 
         if not user or not check_password_hash(user["password_hash"], password):
             return jsonify({"error": "Invalid username or password."}), 401
@@ -334,14 +398,13 @@ def recommend():
 @app.route("/api/tickets", methods=["GET"])
 @login_required
 def get_tickets():
-    conn = get_db()
-    cursor = conn.cursor()
+    db = get_db()
     if session["role"] == "admin":
-        cursor.execute("SELECT * FROM tickets ORDER BY id DESC")
+        db.execute("SELECT * FROM tickets ORDER BY id DESC")
     else:
-        cursor.execute("SELECT * FROM tickets WHERE owner_username = ? ORDER BY id DESC", (session["username"],))
-    rows = [dict(row) for row in cursor.fetchall()]
-    conn.close()
+        db.execute("SELECT * FROM tickets WHERE owner_username = ? ORDER BY id DESC", (session["username"],))
+    rows = [dict(row) for row in db.fetchall()]
+    db.close()
     return jsonify(rows)
 
 
@@ -358,9 +421,8 @@ def create_ticket():
     if not name or not description:
         return jsonify({"error": "Name and description are required."}), 400
 
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
+    db = get_db()
+    db.execute(
         """
         INSERT INTO tickets (owner_username, name, department, category, priority, description, status, created_at)
         VALUES (?, ?, ?, ?, ?, ?, 'Open', ?)
@@ -375,8 +437,8 @@ def create_ticket():
             datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         )
     )
-    conn.commit()
-    conn.close()
+    db.commit()
+    db.close()
     return jsonify({"message": "Ticket submitted successfully"}), 201
 
 
@@ -390,9 +452,8 @@ def update_ticket(ticket_id):
     onsite_time = data.get("onsite_time", "")
     onsite_location = data.get("onsite_location", "")
 
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
+    db = get_db()
+    db.execute(
         """
         UPDATE tickets
         SET status = ?, admin_reply = ?, onsite_required = ?, onsite_time = ?, onsite_location = ?
@@ -400,17 +461,16 @@ def update_ticket(ticket_id):
         """,
         (status, admin_reply, onsite_required, onsite_time, onsite_location, ticket_id)
     )
-    conn.commit()
+    db.commit()
 
-    # 管理员更新工单状态/回复/上门时间后，自动给用户发送邮件通知
-    cursor.execute("""
+    db.execute("""
         SELECT t.id, t.name, t.category, t.owner_username, u.email
         FROM tickets t
         LEFT JOIN users u ON t.owner_username = u.username
         WHERE t.id = ?
     """, (ticket_id,))
-    info = cursor.fetchone()
-    conn.close()
+    info = db.fetchone()
+    db.close()
 
     if info and info["email"]:
         onsite_info = (
@@ -438,11 +498,10 @@ def update_ticket(ticket_id):
 @app.route("/api/admin/users", methods=["GET"])
 @admin_required
 def admin_get_users():
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, username, email, plain_password, role, created_at FROM users ORDER BY id ASC")
-    users = [dict(row) for row in cursor.fetchall()]
-    conn.close()
+    db = get_db()
+    db.execute("SELECT id, username, email, plain_password, role, created_at FROM users ORDER BY id ASC")
+    users = [dict(row) for row in db.fetchall()]
+    db.close()
     return jsonify({
         "users": users,
         "max_admins": MAX_ADMINS,
@@ -459,34 +518,32 @@ def admin_reset_password(user_id):
     if len(new_pw) < 4:
         return jsonify({"error": "Password must be at least 4 characters."}), 400
 
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
+    db = get_db()
+    db.execute(
         "UPDATE users SET password_hash = ?, plain_password = ? WHERE id = ?",
         (generate_password_hash(new_pw), new_pw, user_id)
     )
-    conn.commit()
-    conn.close()
+    db.commit()
+    db.close()
     return jsonify({"message": "Password updated"})
 
 
 @app.route("/api/admin/users/<int:user_id>", methods=["DELETE"])
 @admin_required
 def admin_delete_user(user_id):
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT username FROM users WHERE id = ?", (user_id,))
-    row = cursor.fetchone()
+    db = get_db()
+    db.execute("SELECT username FROM users WHERE id = ?", (user_id,))
+    row = db.fetchone()
     if not row:
-        conn.close()
+        db.close()
         return jsonify({"error": "User not found."}), 404
     if row["username"] == session["username"]:
-        conn.close()
+        db.close()
         return jsonify({"error": "Cannot delete your own active session account."}), 400
 
-    cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
-    conn.commit()
-    conn.close()
+    db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    db.commit()
+    db.close()
     return jsonify({"message": "User deleted"})
 
 
