@@ -370,9 +370,9 @@
         }
 
         .handled-tag {
-            font-size: 11px;
+            font-size: 12px;
             color: #0284c7;
-            margin-top: 4px;
+            margin-top: 5px;
             font-weight: 600;
         }
 
@@ -1006,7 +1006,7 @@
                             <th>Priority</th>
                             <th>Issue Description</th>
                             <th>Walk-in Appointment</th>
-                            <th>Status &amp; Handled Time</th>
+                            <th>Status &amp; Handled By</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -1233,7 +1233,7 @@
                             <th>Description</th>
                             <th>Walk-in Appointment</th>
                             <th>Resolution Method / Reply</th>
-                            <th>Status &amp; Handled Time</th>
+                            <th>Status &amp; Handled By</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -1654,9 +1654,13 @@
 
         document.getElementById("detailTitle").textContent = `Ticket #${ticket.id} — ${ticket.name}`;
         document.getElementById("detailSubtitle").textContent = `Submitted at ${ticket.created_at} by @${ticket.owner_username}`;
-        document.getElementById("detailHandledTime").textContent = ticket.updated_at
-            ? `🕒 Last handled by Admin: ${ticket.updated_at}`
-            : `⏳ Not handled by admin yet`;
+
+        if (ticket.updated_at) {
+            const adminWho = ticket.handled_by ? `@${ticket.handled_by}` : "Admin";
+            document.getElementById("detailHandledTime").textContent = `🕒 Last handled by ${adminWho} at ${ticket.updated_at}`;
+        } else {
+            document.getElementById("detailHandledTime").textContent = `⏳ Not handled by any admin yet`;
+        }
 
         document.getElementById("detailRequester").textContent = `${ticket.name} (@${ticket.owner_username})`;
         const emailEl = document.getElementById("detailRequesterEmail");
@@ -1746,14 +1750,15 @@
             const data = await res.json();
 
             if (res.ok) {
-                document.getElementById("detailHandledTime").textContent = `🕒 Last handled by Admin: ${data.updated_at}`;
+                const adminWho = data.handled_by ? `@${data.handled_by}` : "Admin";
+                document.getElementById("detailHandledTime").textContent = `🕒 Last handled by ${adminWho} at ${data.updated_at}`;
                 document.getElementById("detailPriorityStatus").innerHTML =
                     `${cachedTickets.find(t => t.id === activeDetailTicketId)?.priority || ""} &nbsp; ${statusBadgeHtml(status)}`;
 
                 feedbackEl.style.background = data.email_sent ? "#ecfdf5" : "#fffbeb";
                 feedbackEl.style.borderColor = data.email_sent ? "#a7f3d0" : "#fde68a";
                 feedbackEl.style.color = data.email_sent ? "#065f46" : "#92400e";
-                feedbackEl.textContent = `✅ Saved at ${data.updated_at} — ${data.email_note}`;
+                feedbackEl.textContent = `✅ Saved by ${adminWho} at ${data.updated_at} — ${data.email_note}`;
                 feedbackEl.classList.remove("hidden");
 
                 await loadTickets();
@@ -1967,7 +1972,7 @@
             if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
             if (priorityFilter !== "ALL" && t.priority !== priorityFilter) return false;
             if (keyword) {
-                const hay = `${t.name} ${t.department} ${t.category} ${t.description} ${t.owner_username}`.toLowerCase();
+                const hay = `${t.name} ${t.department} ${t.category} ${t.description} ${t.owner_username} ${t.handled_by || ""}`.toLowerCase();
                 if (!hay.includes(keyword)) return false;
             }
             return true;
@@ -1988,9 +1993,10 @@
                 ? `<span style="font-size: 11px; color: #16a34a; font-weight: 600;">✓ Replied</span>`
                 : `<span style="font-size: 11px; color: #94a3b8;">Awaiting Reply</span>`;
 
+            const adminLabel = t.handled_by ? `by <strong>@${t.handled_by}</strong>` : "";
             const handledInfo = t.updated_at
-                ? `<div style="font-size: 11px; color: #0284c7; margin-top: 4px;">Handled: ${t.updated_at}</div>`
-                : `<div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Pending</div>`;
+                ? `<div style="font-size: 11px; color: #0284c7; margin-top: 4px;">Handled ${adminLabel}<br>${t.updated_at}</div>`
+                : `<div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Unassigned</div>`;
 
             tr.innerHTML = `
                 <td>#${t.id}</td>
@@ -2039,8 +2045,9 @@
                        <div style="font-size: 11px; color: #64748b;"><strong>Counter:</strong> ${t.onsite_location || "IT Support Center"}</div>`
                     : `<span style="color: #94a3b8; font-size: 12px;">Not required</span>`;
 
+                const adminLabel = t.handled_by ? `by <strong>@${t.handled_by}</strong>` : "";
                 const handledHtml = t.updated_at
-                    ? `<div style="font-size: 11px; color: #0284c7; margin-top: 4px;">Handled: ${t.updated_at}</div>`
+                    ? `<div style="font-size: 11px; color: #0284c7; margin-top: 4px;">Handled ${adminLabel}<br>${t.updated_at}</div>`
                     : ``;
 
                 tr.innerHTML = `
