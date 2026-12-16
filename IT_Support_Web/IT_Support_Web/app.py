@@ -62,7 +62,7 @@ def get_db():
 
 def send_email_notification(to_email, subject, html_body):
     if not to_email or "@" not in to_email:
-        return False, "Invalid recipient email"
+        return False, "No linked email on user account"
     if not BREVO_API_KEY:
         return False, "BREVO_API_KEY is missing in Render Environment"
     if not BREVO_SENDER:
@@ -128,7 +128,8 @@ def init_db():
                 onsite_required TEXT DEFAULT 'No',
                 onsite_time TEXT DEFAULT '',
                 onsite_location TEXT DEFAULT '',
-                created_at TEXT NOT NULL DEFAULT ''
+                created_at TEXT NOT NULL DEFAULT '',
+                updated_at TEXT DEFAULT ''
             )
         """)
         for col_name, col_def in [
@@ -138,6 +139,7 @@ def init_db():
             ("onsite_time", "TEXT DEFAULT ''"),
             ("onsite_location", "TEXT DEFAULT ''"),
             ("created_at", "TEXT DEFAULT ''"),
+            ("updated_at", "TEXT DEFAULT ''"),
         ]:
             db.execute(f"ALTER TABLE tickets ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
     else:
@@ -178,7 +180,8 @@ def init_db():
                 onsite_required TEXT DEFAULT 'No',
                 onsite_time TEXT DEFAULT '',
                 onsite_location TEXT DEFAULT '',
-                created_at TEXT NOT NULL DEFAULT ''
+                created_at TEXT NOT NULL DEFAULT '',
+                updated_at TEXT DEFAULT ''
             )
         """)
         db.execute("PRAGMA table_info(tickets)")
@@ -190,6 +193,7 @@ def init_db():
             ("onsite_time", "TEXT DEFAULT ''"),
             ("onsite_location", "TEXT DEFAULT ''"),
             ("created_at", "TEXT DEFAULT ''"),
+            ("updated_at", "TEXT DEFAULT ''"),
         ]:
             if col_name not in ticket_cols:
                 db.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} {col_def}")
@@ -366,7 +370,7 @@ def recommend():
             "1. Check all power, HDMI/DisplayPort, and USB cable connections firmly.\n"
             "2. Perform a full restart (hold power button for 10 seconds if frozen).\n"
             "3. Disconnect external docks/peripherals and test the device standalone.\n"
-            "4. If overheating, smelling burnt, or physically damaged, submit a ticket immediately for onsite replacement."
+            "4. If overheating, smelling burnt, or physically damaged, submit a ticket immediately for walk-in inspection."
         ),
         "Software": (
             "1. Completely close the application (check Task Manager / Force Quit) and reopen it.\n"
@@ -400,7 +404,12 @@ def recommend():
 def get_tickets():
     db = get_db()
     if session["role"] == "admin":
-        db.execute("SELECT * FROM tickets ORDER BY id DESC")
+        db.execute("""
+            SELECT t.*, COALESCE(u.email, '') AS user_email
+            FROM tickets t
+            LEFT JOIN users u ON t.owner_username = u.username
+            ORDER BY t.id DESC
+        """)
     else:
         db.execute("SELECT * FROM tickets WHERE owner_username = ? ORDER BY id DESC", (session["username"],))
     rows = [dict(row) for row in db.fetchall()]
@@ -421,11 +430,12 @@ def create_ticket():
     if not name or not description:
         return jsonify({"error": "Name and description are required."}), 400
 
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     db = get_db()
     db.execute(
         """
-        INSERT INTO tickets (owner_username, name, department, category, priority, description, status, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'Open', ?)
+        INSERT INTO tickets (owner_username, name, department, category, priority, description, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'Open', ?, '')
         """,
         (
             session["username"],
@@ -434,7 +444,7 @@ def create_ticket():
             category,
             priority,
             description,
-            datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            now_str
         )
     )
     db.commit()
@@ -451,15 +461,16 @@ def update_ticket(ticket_id):
     onsite_required = data.get("onsite_required", "No")
     onsite_time = data.get("onsite_time", "")
     onsite_location = data.get("onsite_location", "")
+    updated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     db = get_db()
     db.execute(
         """
         UPDATE tickets
-        SET status = ?, admin_reply = ?, onsite_required = ?, onsite_time = ?, onsite_location = ?
+        SET status = ?, admin_reply = ?, onsite_required = ?, onsite_time = ?, onsite_location = ?, updated_at = ?
         WHERE id = ?
         """,
-        (status, admin_reply, onsite_required, onsite_time, onsite_location, ticket_id)
+        (status, admin_reply, onsite_required, onsite_time, onsite_location, updated_at, ticket_id)
     )
     db.commit()
 
@@ -472,27 +483,47 @@ def update_ticket(ticket_id):
     info = db.fetchone()
     db.close()
 
+    email_sent = False
+    email_note = "No email linked to this user"
+
     if info and info["email"]:
-        onsite_info = (
-            f"<p><strong>Onsite Visit:</strong> {onsite_required} ({onsite_time or 'TBD'} @ {onsite_location or 'TBD'})</p>"
+        formatted_time = onsite_time.replace("T", " ") if onsite_time else "TBD"
+        walkin_info = (
+            f"""
+            <div style="background: #f0f9ff; border-left: 4px solid #0284c7; padding: 12px 14px; margin: 14px 0; border-radius: 6px;">
+                <p style="margin: 0 0 6px 0; font-weight: bold; color: #0369a1;">🏢 Walk-in / Drop-off Appointment Details</p>
+                <p style="margin: 4px 0;"><strong>Appointment Status:</strong> {onsite_required}</p>
+                <p style="margin: 4px 0;"><strong>Date &amp; Time:</strong> {formatted_time}</p>
+                <p style="margin: 4px 0;"><strong>IT Service Counter / Location:</strong> {onsite_location or 'IT Support Center'}</p>
+            </div>
+            """
             if onsite_required != "No" else ""
         )
         html_content = f"""
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b;">
             <h2 style="color: #1d4ed8;">IT Support Ticket #{info['id']} Updated</h2>
-            <p>Hi <strong>{info['name']}</strong>, your support ticket (<strong>{info['category']}</strong>) has been updated.</p>
-            <p><strong>Status:</strong> {status}</p>
-            <p><strong>Engineer Resolution / Reply:</strong><br>{admin_reply or 'No additional notes.'}</p>
-            {onsite_info}
+            <p>Hi <strong>{info['name']}</strong>, your support ticket (<strong>{info['category']}</strong>) has been reviewed by IT Support.</p>
+            <p><strong>Current Status:</strong> {status}</p>
+            <p><strong>Handled At:</strong> {updated_at}</p>
+            <p><strong>IT Engineer Reply / Instructions:</strong><br>{admin_reply or 'No additional notes.'}</p>
+            {walkin_info}
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;">
+            <p style="font-size: 12px; color: #64748b;">IT Support Ticketing System</p>
         </div>
         """
-        send_email_notification(
+        email_sent, detail = send_email_notification(
             info["email"],
             f"[Ticket #{info['id']}] Status Updated: {status}",
             html_content
         )
+        email_note = f"Email sent to {info['email']}" if email_sent else f"Email failed: {detail}"
 
-    return jsonify({"message": "Ticket updated"})
+    return jsonify({
+        "message": "Ticket updated",
+        "updated_at": updated_at,
+        "email_sent": email_sent,
+        "email_note": email_note
+    })
 
 
 @app.route("/api/admin/users", methods=["GET"])
