@@ -17,7 +17,7 @@ BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 BREVO_SENDER = os.environ.get("BREVO_SENDER", "").strip()
 
 MAX_ADMINS = 3
-MAX_USERS = 200
+MAX_USERS = 100
 
 
 def get_db():
