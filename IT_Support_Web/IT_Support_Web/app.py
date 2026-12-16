@@ -16,7 +16,7 @@ ADMIN_AUTH_CODE = os.environ.get("ADMIN_AUTH_CODE", "2727")
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 BREVO_SENDER = os.environ.get("BREVO_SENDER", "").strip()
 
-MAX_ADMINS = 5
+MAX_ADMINS = 3
 MAX_USERS = 200
 
 
