@@ -1164,13 +1164,16 @@
                 </div>
                 <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                     <div>
-                        <label>Category</label>
+                        <label>Category *</label>
                         <select id="ticketCat">
-                            <option value="Network / Wi-Fi">Network / Wi-Fi</option>
-                            <option value="Hardware">Hardware</option>
-                            <option value="Software">Software</option>
-                            <option value="Account / Password">Account / Password</option>
-                            <option value="Printer">Printer</option>
+                            <option value="" disabled selected>-- Select Issue Category --</option>
+                            <option value="Laptop / PC Repair">Laptop / PC Repair</option>
+                            <option value="Screen / Battery / Keyboard">Screen / Battery / Keyboard</option>
+                            <option value="OS Reinstall / Data Backup">OS Reinstall / Data Backup</option>
+                            <option value="Wi-Fi / Network & VPN">Wi-Fi / Network &amp; VPN</option>
+                            <option value="Software & License">Software &amp; License</option>
+                            <option value="Account & Password Reset">Account &amp; Password Reset</option>
+                            <option value="Other">Other</option>
                         </select>
                     </div>
                     <div>
@@ -1903,6 +1906,12 @@
         const priority = document.getElementById("ticketPriority").value;
         const description = document.getElementById("ticketDesc").value.trim();
 
+        if (!category) {
+            setRobotMode("speaking", "❗ Please select an issue category first!");
+            setTimeout(() => setRobotMode("idle"), 2800);
+            return;
+        }
+
         if (!description) {
             setRobotMode("speaking", "❗ Please enter your issue description first!");
             setTimeout(() => setRobotMode("idle"), 2800);
@@ -1934,8 +1943,8 @@
         const priority = document.getElementById("ticketPriority").value;
         const description = document.getElementById("ticketDesc").value.trim();
 
-        if (!name || !description) {
-            alert("Please enter both your name and issue description.");
+        if (!name || !category || !description) {
+            alert("Please enter your name, select an issue category, and describe your problem.");
             return;
         }
 
@@ -1946,6 +1955,7 @@
         });
 
         if (response.ok) {
+            document.getElementById("ticketCat").value = "";
             document.getElementById("ticketDesc").value = "";
             setRobotMode("speaking", `🚀 Ticket sent, ${name}! Switching to My Tickets...`);
             await loadTickets();
