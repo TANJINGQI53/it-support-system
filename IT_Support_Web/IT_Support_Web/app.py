@@ -364,41 +364,55 @@ def recommend():
     description = data.get("description", "").lower()
 
     suggestions = {
-        "Network / Wi-Fi": (
+        "Laptop / PC Repair": (
+            "1. Unplug all external USB drives, docks, and monitors, then hold the power button for 10 seconds to perform a hard reboot.\n"
+            "2. Check if the power adapter LED lights up and verify cooling vents are clear of dust.\n"
+            "3. Listen for any unusual fan grinding, clicking, or motherboard beep codes.\n"
+            "4. If the device won't boot or overheats, submit a ticket and bring your laptop + original charger for walk-in diagnostics."
+        ),
+        "Screen / Battery / Keyboard": (
+            "1. For display flicker/black screen: connect an external monitor (Win + P) to verify if the GPU or LCD panel is affected.\n"
+            "2. For battery drain/not charging: inspect the charging port for debris and test with a known-good charger.\n"
+            "3. For stuck/unresponsive keys: check keyboard layout settings and test an external USB keyboard.\n"
+            "4. If the battery is swollen or screen is cracked, power off immediately and submit a ticket for parts replacement."
+        ),
+        "OS Reinstall / Data Backup": (
+            "1. Back up all critical files from Desktop, Documents, and Downloads to OneDrive / Google Drive or an external drive first.\n"
+            "2. Export browser bookmarks and note down any specialized software licenses you use.\n"
+            "3. Ensure the laptop is plugged into AC power before starting any Windows/macOS reset.\n"
+            "4. Submit a ticket specifying whether you need data migration before a clean OS installation."
+        ),
+        "Wi-Fi / Network & VPN": (
             "1. Toggle Wi-Fi off and back on, or switch to Airplane Mode for 10 seconds.\n"
             "2. Forget the corporate/campus Wi-Fi network and reconnect with your credentials.\n"
-            "3. Check if other websites load; if using VPN, disconnect and reconnect.\n"
-            "4. Run Windows Network Troubleshooter or renew IP (`ipconfig /release` then `ipconfig /renew`)."
+            "3. If using VPN, disconnect and reconnect, or test whether standard websites load without VPN.\n"
+            "4. Run Network Troubleshooter or renew your IP (`ipconfig /release` then `ipconfig /renew`)."
         ),
-        "Hardware": (
-            "1. Check all power, HDMI/DisplayPort, and USB cable connections firmly.\n"
-            "2. Perform a full restart (hold power button for 10 seconds if frozen).\n"
-            "3. Disconnect external docks/peripherals and test the device standalone.\n"
-            "4. If overheating, smelling burnt, or physically damaged, submit a ticket immediately for walk-in inspection."
+        "Software & License": (
+            "1. Force-close the frozen app via Task Manager (Ctrl+Shift+Esc) / Force Quit and relaunch it.\n"
+            "2. Check if pending OS or application updates need to be installed.\n"
+            "3. For license activation issues, sign out of your work/school account inside the app and sign back in.\n"
+            "4. Submit a ticket with the exact software name and error message if admin installation rights are required."
         ),
-        "Software": (
-            "1. Completely close the application (check Task Manager / Force Quit) and reopen it.\n"
-            "2. Check if pending OS or app updates need to be installed.\n"
-            "3. Clear browser/app cache or test in an incognito/private window.\n"
-            "4. Reboot your computer and verify if the error persists."
-        ),
-        "Account / Password": (
-            "1. Ensure Caps Lock is off and keyboard layout is set to English.\n"
+        "Account & Password Reset": (
+            "1. Ensure Caps Lock is off and your keyboard input language is set to English.\n"
             "2. If locked out after multiple failed attempts, wait 15 minutes before retrying.\n"
-            "3. Use the self-service password reset portal if available.\n"
-            "4. Submit a ticket with your username so IT Admin can reset your password."
+            "3. Try the self-service password reset portal if configured for your account.\n"
+            "4. Submit a ticket with your username so IT Admin can verify your identity and reset your password."
         ),
-        "Printer": (
-            "1. Verify the printer is powered on, awake, and shows no paper jam or low-toner alert.\n"
-            "2. Confirm your computer is connected to the same internal network as the printer.\n"
-            "3. Open the Print Queue, cancel stuck jobs, and restart the Print Spooler service.\n"
-            "4. Re-select the correct default printer in your document's print dialog."
+        "Other": (
+            "1. Save your open work and perform a complete system restart.\n"
+            "2. Check cable connections and network availability.\n"
+            "3. Take a photo or note down any error codes shown on screen, then submit a support ticket."
         )
     }
 
-    base_advice = suggestions.get(category, "1. Restart your device.\n2. Check network connectivity.\n3. Submit a ticket if the issue persists.")
+    base_advice = suggestions.get(
+        category,
+        "1. Save your work and restart your device.\n2. Check cable and network connections.\n3. Submit a ticket with error details if the issue persists."
+    )
     if "blue screen" in description or "bsod" in description or "crash" in description:
-        base_advice += "\n\n⚠️ Note: Frequent crashes/BSOD may indicate driver or hardware failure—please submit a High/Urgent ticket."
+        base_advice += "\n\n⚠️ Note: Frequent crashes/BSOD may indicate storage or hardware failure—please submit a High/Urgent ticket."
 
     return jsonify({"recommendation": base_advice})
 
@@ -431,8 +445,8 @@ def create_ticket():
     priority = data.get("priority", "Medium").strip()
     description = data.get("description", "").strip()
 
-    if not name or not description:
-        return jsonify({"error": "Name and description are required."}), 400
+    if not name or not category or not description:
+        return jsonify({"error": "Name, category, and description are required."}), 400
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     db = get_db()
