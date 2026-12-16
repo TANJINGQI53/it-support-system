@@ -129,7 +129,8 @@ def init_db():
                 onsite_time TEXT DEFAULT '',
                 onsite_location TEXT DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT '',
-                updated_at TEXT DEFAULT ''
+                updated_at TEXT DEFAULT '',
+                handled_by TEXT DEFAULT ''
             )
         """)
         for col_name, col_def in [
@@ -140,6 +141,7 @@ def init_db():
             ("onsite_location", "TEXT DEFAULT ''"),
             ("created_at", "TEXT DEFAULT ''"),
             ("updated_at", "TEXT DEFAULT ''"),
+            ("handled_by", "TEXT DEFAULT ''"),
         ]:
             db.execute(f"ALTER TABLE tickets ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
     else:
@@ -181,7 +183,8 @@ def init_db():
                 onsite_time TEXT DEFAULT '',
                 onsite_location TEXT DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT '',
-                updated_at TEXT DEFAULT ''
+                updated_at TEXT DEFAULT '',
+                handled_by TEXT DEFAULT ''
             )
         """)
         db.execute("PRAGMA table_info(tickets)")
@@ -194,6 +197,7 @@ def init_db():
             ("onsite_location", "TEXT DEFAULT ''"),
             ("created_at", "TEXT DEFAULT ''"),
             ("updated_at", "TEXT DEFAULT ''"),
+            ("handled_by", "TEXT DEFAULT ''"),
         ]:
             if col_name not in ticket_cols:
                 db.execute(f"ALTER TABLE tickets ADD COLUMN {col_name} {col_def}")
@@ -434,8 +438,8 @@ def create_ticket():
     db = get_db()
     db.execute(
         """
-        INSERT INTO tickets (owner_username, name, department, category, priority, description, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'Open', ?, '')
+        INSERT INTO tickets (owner_username, name, department, category, priority, description, status, created_at, updated_at, handled_by)
+        VALUES (?, ?, ?, ?, ?, ?, 'Open', ?, '', '')
         """,
         (
             session["username"],
@@ -462,15 +466,16 @@ def update_ticket(ticket_id):
     onsite_time = data.get("onsite_time", "")
     onsite_location = data.get("onsite_location", "")
     updated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    handled_by = session.get("username", "admin")
 
     db = get_db()
     db.execute(
         """
         UPDATE tickets
-        SET status = ?, admin_reply = ?, onsite_required = ?, onsite_time = ?, onsite_location = ?, updated_at = ?
+        SET status = ?, admin_reply = ?, onsite_required = ?, onsite_time = ?, onsite_location = ?, updated_at = ?, handled_by = ?
         WHERE id = ?
         """,
-        (status, admin_reply, onsite_required, onsite_time, onsite_location, updated_at, ticket_id)
+        (status, admin_reply, onsite_required, onsite_time, onsite_location, updated_at, handled_by, ticket_id)
     )
     db.commit()
 
@@ -504,6 +509,7 @@ def update_ticket(ticket_id):
             <h2 style="color: #1d4ed8;">IT Support Ticket #{info['id']} Updated</h2>
             <p>Hi <strong>{info['name']}</strong>, your support ticket (<strong>{info['category']}</strong>) has been reviewed by IT Support.</p>
             <p><strong>Current Status:</strong> {status}</p>
+            <p><strong>Handled By:</strong> @{handled_by}</p>
             <p><strong>Handled At:</strong> {updated_at}</p>
             <p><strong>IT Engineer Reply / Instructions:</strong><br>{admin_reply or 'No additional notes.'}</p>
             {walkin_info}
@@ -521,6 +527,7 @@ def update_ticket(ticket_id):
     return jsonify({
         "message": "Ticket updated",
         "updated_at": updated_at,
+        "handled_by": handled_by,
         "email_sent": email_sent,
         "email_note": email_note
     })
