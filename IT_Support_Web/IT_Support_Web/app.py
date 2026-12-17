@@ -551,16 +551,31 @@ def update_ticket(ticket_id):
 @login_required
 def delete_ticket(ticket_id):
     db = get_db()
-    db.execute("SELECT id, owner_username FROM tickets WHERE id = ?", (ticket_id,))
+    db.execute(
+        "SELECT id, owner_username, status, handled_by, updated_at FROM tickets WHERE id = ?",
+        (ticket_id,)
+    )
     ticket = db.fetchone()
 
     if not ticket:
         db.close()
         return jsonify({"error": "Ticket not found."}), 404
 
-    if session.get("role") != "admin" and ticket["owner_username"] != session.get("username"):
-        db.close()
-        return jsonify({"error": "Permission denied: you can only delete your own tickets."}), 403
+    if session.get("role") != "admin":
+        if ticket["owner_username"] != session.get("username"):
+            db.close()
+            return jsonify({"error": "Permission denied: you can only delete your own tickets."}), 403
+
+        is_handled = (
+            ticket["status"] != "Open"
+            or bool((ticket["handled_by"] or "").strip())
+            or bool((ticket["updated_at"] or "").strip())
+        )
+        if is_handled:
+            db.close()
+            return jsonify({
+                "error": "Cannot delete this ticket because an administrator has already handled it."
+            }), 403
 
     db.execute("DELETE FROM tickets WHERE id = ?", (ticket_id,))
     db.commit()
