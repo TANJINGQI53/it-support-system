@@ -2060,6 +2060,11 @@
                     ? `<div style="font-size: 11px; color: #0284c7; margin-top: 4px;">Handled ${adminLabel}<br>${t.updated_at}</div>`
                     : ``;
 
+                const isHandled = (t.status !== "Open") || Boolean(t.handled_by && t.handled_by.trim()) || Boolean(t.updated_at && t.updated_at.trim());
+                const deleteActionHtml = isHandled
+                    ? `<button type="button" class="btn-secondary" style="padding: 6px 10px; font-size: 12px; opacity: 0.65; cursor: not-allowed;" disabled title="Cannot delete: already handled by Admin">Locked</button>`
+                    : `<button type="button" class="btn-danger" onclick="deleteTicketById(${t.id}, false)">Delete</button>`;
+
                 tr.innerHTML = `
                     <td>#${t.id}</td>
                     <td><strong>${t.name}</strong></td>
@@ -2070,7 +2075,7 @@
                     <td>${replyHtml}</td>
                     <td>${statusBadgeHtml(t.status)}${handledHtml}</td>
                     <td style="white-space: nowrap;">
-                        <button type="button" class="btn-danger" onclick="deleteTicketById(${t.id}, false)">Delete</button>
+                        ${deleteActionHtml}
                     </td>
                 `;
                 tbody.appendChild(tr);
